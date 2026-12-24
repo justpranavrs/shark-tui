@@ -1,0 +1,36 @@
+pre-commit:
+  # Runs before every commit
+  parallel: true
+  jobs:
+    # Check formatting of the files
+    - name: goimports
+      glob: "*.go"
+      run: |
+        files="$(go tool goimports -l .)"
+        if [ -n "$files" ]; then
+          echo "Files need formatting:"
+          echo "$files"
+          exit 1
+        fi
+
+    # Check Linting for the files
+    - name: golangci-lint
+      glob: "*.go"
+      run: go tool golangci-lint run ./...
+
+    # Build and Test
+    - name: test and build
+      group:
+        piped: true
+        jobs:
+          - name: test
+            run: go test ./...
+          - name: build
+            run: go build ./...
+
+pre-push:
+  # Runs before every push to a remote repository
+  jobs:
+    # Check for vulnerabilities
+    - name: vulncheck
+      run: go tool govulncheck ./...

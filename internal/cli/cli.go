@@ -15,15 +15,18 @@ type Options struct {
 	ShowVersion bool
 	// ShowHelp requests help output when -h/--help is provided.
 	ShowHelp bool
+	// ReadFile is the capture filename provided with -r/--read-file.
+	ReadFile string
 }
 
 // flagDef describes one logical CLI flag and all its aliases. Keeping the
 // alias names, description, and target together lets flag registration and
 // generated help text use the same definition.
 type flagDef struct {
-	names       []string // flag names and its aliases
-	description string   // usage description stored in the FlagSet for help
-	target      *bool    // Options field updated when the flag is present
+	names        []string // flag names and its aliases
+	description  string   // usage description stored in the FlagSet for help
+	boolTarget   *bool    // Options bool field updated when the flag is present
+	stringTarget *string  // Options string field updated when the flag is present
 }
 
 // flagDefinitions returns the complete set of CLI flags supported by shark.
@@ -32,12 +35,17 @@ func flagDefinitions(options *Options) []flagDef {
 		{
 			names:       []string{"h", "help"},
 			description: "show help information",
-			target:      &options.ShowHelp,
+			boolTarget:  &options.ShowHelp,
+		},
+		{
+			names:        []string{"r", "read-file"},
+			description:  "read packets from a capture file",
+			stringTarget: &options.ReadFile,
 		},
 		{
 			names:       []string{"v", "version"},
 			description: "show version information",
-			target:      &options.ShowVersion,
+			boolTarget:  &options.ShowVersion,
 		},
 	}
 }
@@ -52,7 +60,13 @@ func newFlagSet(options *Options) *flag.FlagSet {
 
 	for _, def := range flagDefinitions(options) {
 		for _, name := range def.names {
-			flagSet.BoolVar(def.target, name, false, def.description)
+			// Register bool and string flags with their corresponding target.
+			switch {
+			case def.boolTarget != nil:
+				flagSet.BoolVar(def.boolTarget, name, false, def.description)
+			case def.stringTarget != nil:
+				flagSet.StringVar(def.stringTarget, name, "", def.description)
+			}
 		}
 	}
 

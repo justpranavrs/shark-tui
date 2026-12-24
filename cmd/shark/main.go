@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 
 	"github.com/justpranavrs/shark-tui/internal/cli"
 	"github.com/justpranavrs/shark-tui/internal/config"
 	"github.com/justpranavrs/shark-tui/internal/events"
+	"github.com/justpranavrs/shark-tui/internal/tshark"
 	"github.com/justpranavrs/shark-tui/internal/ui"
 	"github.com/rivo/tview"
 )
@@ -30,13 +32,18 @@ func main() {
 		return
 	}
 
-	runApp()
+	if err := runApp(options.ReadFile); err != nil {
+		fmt.Fprintf(os.Stderr, "shark: %v\n", err)
+		os.Exit(1)
+	}
 }
 
 // runApp creates the tview application, builds the UI components, wires
 // their key events, assembles the overall layout, and runs the event loop.
-func runApp() {
+func runApp(filename string) error {
 	app := tview.NewApplication()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 
 	// Create the main UI components.
 	filter := ui.CreateFilterBox()
@@ -63,6 +70,28 @@ func runApp() {
 		AddItem(packetList, 0, 1, true).
 		AddItem(bottomPanels, 0, 1, false)
 
+	// Read the capture asynchronously and populate the packet list on the UI
+	// goroutine when tshark finishes. If reading fails, stop the UI and return
+	// the error to main so it is printed to stderr.
+	var readErr <-chan error
+	if filename != "" {
+		errCh := make(chan error, 1)
+		readErr = errCh
+		go func() {
+			result := <-tshark.ReadPacketsAsync(ctx, filename)
+			if result.Err != nil {
+				errCh <- result.Err
+				app.QueueUpdateDraw(func() {
+					app.Stop()
+				})
+				return
+			}
+			app.QueueUpdateDraw(func() {
+				ui.PopulatePacketList(packetList, result.Packets)
+			})
+		}()
+	}
+
 	// Set the root layout as fullscreen and register global shortcuts.
 	app.SetRoot(rootLayout, true)
 	app.SetInputCapture(events.InputCapture(app, filter))
@@ -71,4 +100,14 @@ func runApp() {
 	if err := app.Run(); err != nil {
 		panic(err)
 	}
+
+	if readErr != nil {
+		select {
+		case err := <-readErr:
+			return err
+		default:
+		}
+	}
+
+	return nil
 }

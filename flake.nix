@@ -17,6 +17,8 @@
           gopls
           gotools
           golangci-lint
+          lefthook
+          govulncheck
         ];
       };
     };

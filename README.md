@@ -31,6 +31,7 @@ Usage:
 
 Flags:
   -h, --help         show help information
+  -r, --read-file    read packets from a capture file
   -v, --version      show version information
 ```
 
