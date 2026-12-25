@@ -1,4 +1,4 @@
-name: CI
+name: ci
 
 on:
   # Run CI on pushes to main.
@@ -22,7 +22,7 @@ permissions:
 jobs:
   # Check that all Go files are formatted with goimports.
   format:
-    name: Format
+    name: format
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -44,7 +44,7 @@ jobs:
 
   # Run golangci-lint after formatting passes.
   lint:
-    name: Lint
+    name: lint
     runs-on: ubuntu-latest
     needs: format
     steps:
@@ -61,7 +61,7 @@ jobs:
 
   # Run tests and build after linting passes.
   test-build:
-    name: Test and Build
+    name: test and build
     runs-on: ubuntu-latest
     needs: lint
     steps:
@@ -81,7 +81,7 @@ jobs:
 
   # Check for known vulnerabilities after tests and build pass.
   vulncheck:
-    name: Vulnerability Check
+    name: vulnerability check
     runs-on: ubuntu-latest
     needs: test-build
     steps:

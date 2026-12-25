@@ -26,9 +26,14 @@ func (bufferWriteCloser) Close() error {
 func writeFakeSharkd(t *testing.T, script string) {
 	t.Helper()
 
+	lines := strings.Split(strings.TrimSpace(script), "\n")
+	for i, line := range lines {
+		lines[i] = strings.TrimLeft(line, "\t")
+	}
+
 	dir := t.TempDir()
 	path := filepath.Join(dir, "sharkd")
-	if err := os.WriteFile(path, []byte("#!/bin/sh\n"+script), 0o755); err != nil {
+	if err := os.WriteFile(path, []byte("#!/bin/sh\n"+strings.Join(lines, "\n")+"\n"), 0o755); err != nil {
 		t.Fatalf("write fake sharkd: %v", err)
 	}
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -36,7 +41,10 @@ func writeFakeSharkd(t *testing.T, script string) {
 
 // TestNewSharkdClient checks that starting sharkd initializes the client.
 func TestNewSharkdClient(t *testing.T) {
-	writeFakeSharkd(t, "printf 'Hello in child.\\n' >&2\ncat >/dev/null\n")
+	writeFakeSharkd(t, `
+		echo 'Hello in child.' >&2
+		cat >/dev/null
+	`)
 
 	client, err := NewSharkdClient()
 	if err != nil {
@@ -62,7 +70,10 @@ func TestNewSharkdClient(t *testing.T) {
 
 // TestNewSharkdClientInvalidGreeting checks that a bad greeting returns an error.
 func TestNewSharkdClientInvalidGreeting(t *testing.T) {
-	writeFakeSharkd(t, "printf 'Unexpected greeting.\\n' >&2\ncat >/dev/null\n")
+	writeFakeSharkd(t, `
+		echo 'Unexpected greeting.' >&2
+		cat >/dev/null
+	`)
 
 	client, err := NewSharkdClient()
 	if err == nil {
@@ -75,6 +86,12 @@ func TestNewSharkdClientInvalidGreeting(t *testing.T) {
 
 // TestClose checks that Close sends bye and waits for sharkd to exit.
 func TestClose(t *testing.T) {
+	writeFakeSharkd(t, `
+		echo 'Hello in child.' >&2
+		read -r _
+		echo '{"jsonrpc":"2.0","id":1,"result":{"status":"OK"}}'
+	`)
+
 	client, err := NewSharkdClient()
 	if err != nil {
 		t.Fatalf("NewSharkdClient() error = %v", err)
