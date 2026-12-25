@@ -1,7 +1,7 @@
 package ui
 
 import (
-	"github.com/justpranavrs/shark-tui/internal/tshark"
+	"github.com/justpranavrs/shark-tui/internal/dto"
 	"github.com/rivo/tview"
 )
 
@@ -20,8 +20,8 @@ func CreatePacketList() *tview.Table {
 
 // PopulatePacketList fills the packet list table with column headers and one
 // row per parsed packet.
-func PopulatePacketList(table *tview.Table, packets []tshark.Packet) {
-	for column, header := range tshark.Headers {
+func PopulatePacketList(table *tview.Table, packets []dto.Packet) {
+	for column, header := range dto.Headers {
 		table.SetCell(0, column, tview.NewTableCell(header).SetSelectable(false).SetExpansion(1))
 	}
 

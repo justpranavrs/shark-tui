@@ -29,10 +29,14 @@ go build -o shark ./cmd
 Usage:
   shark [flags]
 
+A terminal user interface for Wireshark using tshark as backend.
+
 Flags:
-  -h, --help         show help information
-  -r, --read-file    read packets from a capture file
-  -v, --version      show version information
+  -h, --help                show help information
+  -v, --version             show version information
+  -D, --list-interfaces     show the list of all interfaces
+  -r, --read-file           read packets from a capture file
+  -Y, --display-filter      packet displaY filter as in wireshark display filter syntax
 ```
 
 ## Keybindings

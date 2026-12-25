@@ -1,6 +1,10 @@
 package tshark
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/justpranavrs/shark-tui/internal/dto"
+)
 
 // TestParseLine verifies that a default tshark packet summary line is split
 // into the expected packet fields.
@@ -14,7 +18,7 @@ func TestParseLine(t *testing.T) {
 	}
 
 	// Verify every parsed column matches the input line.
-	want := Packet{
+	want := dto.Packet{
 		Number:      "1",
 		Time:        "0.000000000",
 		Source:      "fe80::1",

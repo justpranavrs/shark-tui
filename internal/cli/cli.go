@@ -2,9 +2,7 @@ package cli
 
 import (
 	"flag"
-	"fmt"
 	"io"
-	"strings"
 
 	"github.com/justpranavrs/shark-tui/internal/config"
 )
@@ -15,8 +13,14 @@ type Options struct {
 	ShowVersion bool
 	// ShowHelp requests help output when -h/--help is provided.
 	ShowHelp bool
+	// ListInterfaces requests the list of all network interfaces,
+	// including virtual interfaces.
+	ListInterfaces bool
 	// ReadFile is the capture filename provided with -r/--read-file.
 	ReadFile string
+	// DisplayFilter is the preferred filter for the packets in
+	// wireshark display filter syntax provided with -Y/--display-filter.
+	DisplayFilter string
 }
 
 // flagDef describes one logical CLI flag and all its aliases. Keeping the
@@ -38,14 +42,24 @@ func flagDefinitions(options *Options) []flagDef {
 			boolTarget:  &options.ShowHelp,
 		},
 		{
+			names:       []string{"v", "version"},
+			description: "show version information",
+			boolTarget:  &options.ShowVersion,
+		},
+		{
+			names:       []string{"D", "list-interfaces"},
+			description: "show the list of all interfaces",
+			boolTarget:  &options.ListInterfaces,
+		},
+		{
 			names:        []string{"r", "read-file"},
 			description:  "read packets from a capture file",
 			stringTarget: &options.ReadFile,
 		},
 		{
-			names:       []string{"v", "version"},
-			description: "show version information",
-			boolTarget:  &options.ShowVersion,
+			names:        []string{"Y", "display-filter"},
+			description:  "packet displaY filter as in wireshark display filter syntax",
+			stringTarget: &options.DisplayFilter,
 		},
 	}
 }
@@ -84,41 +98,4 @@ func Parse(args []string) (Options, error) {
 	}
 
 	return options, nil
-}
-
-// PrintUsage writes the CLI usage and flag help text to w.
-func PrintUsage(w io.Writer) {
-	// Build a FlagSet so help text uses the registered flag descriptions.
-	var options Options
-	flagSet := newFlagSet(&options)
-
-	_, _ = fmt.Fprintf(w, `Usage:
-  %s [flags]
-
-A terminal user interface for Wireshark using tshark as backend.
-
-Flags:
-`, config.ProgramName)
-
-	for _, def := range flagDefinitions(&options) {
-		// Read the description via the FlagSet metadata.
-		flagInfo := flagSet.Lookup(def.names[0])
-		names := make([]string, len(def.names))
-		for i, name := range def.names {
-			// Display single-letter flags with "-" and long flags with "--".
-			if len(name) == 1 {
-				names[i] = "-" + name
-			} else {
-				names[i] = "--" + name
-			}
-		}
-
-		// Print the FlagSet usage description and align the alias column.
-		_, _ = fmt.Fprintf(w, "  %-18s %s\n", strings.Join(names, ", "), flagInfo.Usage)
-	}
-}
-
-// PrintVersion writes the application version to w.
-func PrintVersion(w io.Writer) {
-	_, _ = fmt.Fprintf(w, "%s v%s\n", config.ProgramName, config.SemVer)
 }

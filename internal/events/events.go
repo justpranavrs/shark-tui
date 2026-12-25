@@ -17,7 +17,8 @@ func InputCapture(app *tview.Application, filter tview.Primitive) func(event *tc
 		switch event.Rune() {
 		case 'q':
 			// q quits the application.
-			return QuitKey(app)
+			app.Stop()
+			return nil
 		case '/':
 			// / focuses the filter input.
 			return FocusFilterKey(app, filter)
@@ -25,10 +26,4 @@ func InputCapture(app *tview.Application, filter tview.Primitive) func(event *tc
 			return event
 		}
 	}
-}
-
-// QuitKey stops the application.
-func QuitKey(app *tview.Application) *tcell.EventKey {
-	app.Stop()
-	return nil
 }

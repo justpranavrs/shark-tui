@@ -1,0 +1,46 @@
+package cli
+
+import (
+	"fmt"
+	"io"
+	"strings"
+
+	"github.com/justpranavrs/shark-tui/internal/config"
+)
+
+// PrintUsage writes the CLI usage and flag help text to w.
+func PrintUsage(w io.Writer) {
+	// Build a FlagSet so help text uses the registered flag descriptions.
+	var options Options
+	flagSet := newFlagSet(&options)
+
+	_, _ = fmt.Fprintf(w, `Usage:
+  %s [flags]
+
+A terminal user interface for Wireshark using tshark as backend.
+
+Flags:
+`, config.ProgramName)
+
+	for _, def := range flagDefinitions(&options) {
+		// Read the description via the FlagSet metadata.
+		flagInfo := flagSet.Lookup(def.names[0])
+		names := make([]string, len(def.names))
+		for i, name := range def.names {
+			// Display single-letter flags with "-" and long flags with "--".
+			if len(name) == 1 {
+				names[i] = "-" + name
+			} else {
+				names[i] = "--" + name
+			}
+		}
+
+		// Print the FlagSet usage description and align the alias column.
+		_, _ = fmt.Fprintf(w, "  %-25s %s\n", strings.Join(names, ", "), flagInfo.Usage)
+	}
+}
+
+// PrintVersion writes the application version to w.
+func PrintVersion(w io.Writer) {
+	_, _ = fmt.Fprintf(w, "%s v%s\n", config.ProgramName, config.SemVer)
+}
