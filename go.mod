@@ -1,6 +1,6 @@
 module github.com/justpranavrs/shark-tui
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/gdamore/tcell/v2 v2.8.1
