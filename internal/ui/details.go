@@ -51,7 +51,7 @@ type detailReference struct {
 	indent int
 }
 
-// parseDetailsTree builds a tree from indentation-based tshark details text.
+// parseDetailsTree builds a tree from indentation-based sharkd details text.
 // It uses a monotonic stack of open ancestors whose indentation strictly
 // increases from bottom to top; each new line pops frames whose indentation is
 // greater than or equal to its own before being pushed as the next open frame.

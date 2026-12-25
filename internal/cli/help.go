@@ -18,7 +18,7 @@ func PrintUsage(w io.Writer) {
 	_, _ = fmt.Fprintf(w, `Usage:
   %s [flags]
 
-A terminal user interface for Wireshark using tshark as backend.
+A terminal user interface for Wireshark using sharkd as backend.
 
 Flags:
 `, ProgramName)

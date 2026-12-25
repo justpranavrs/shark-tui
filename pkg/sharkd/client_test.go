@@ -1,0 +1,309 @@
+package sharkd
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// bufferWriteCloser lets tests capture requests written to stdin.
+type bufferWriteCloser struct {
+	*bytes.Buffer
+}
+
+// Close does nothing so the buffer stays readable after the request is sent.
+func (bufferWriteCloser) Close() error {
+	return nil
+}
+
+// writeFakeSharkd puts a script named sharkd first in PATH.
+func writeFakeSharkd(t *testing.T, script string) {
+	t.Helper()
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "sharkd")
+	if err := os.WriteFile(path, []byte("#!/bin/sh\n"+script), 0o755); err != nil {
+		t.Fatalf("write fake sharkd: %v", err)
+	}
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+}
+
+// TestNewSharkdClient checks that starting sharkd initializes the client.
+func TestNewSharkdClient(t *testing.T) {
+	writeFakeSharkd(t, "printf 'Hello in child.\\n' >&2\ncat >/dev/null\n")
+
+	client, err := NewSharkdClient()
+	if err != nil {
+		t.Fatalf("NewSharkdClient() error = %v", err)
+	}
+	if client.cmd == nil || client.stdin == nil || client.stdout == nil || client.stderr == nil {
+		t.Fatalf("NewSharkdClient() = %#v, want initialized client", client)
+	}
+	if client.jsonRPCVersion != "2.0" {
+		t.Fatalf("jsonRPCVersion = %q, want %q", client.jsonRPCVersion, "2.0")
+	}
+	if client.lastID != 0 {
+		t.Fatalf("lastID = %d, want 0", client.lastID)
+	}
+
+	if err := client.stdin.Close(); err != nil {
+		t.Fatalf("close stdin: %v", err)
+	}
+	if err := client.cmd.Wait(); err != nil {
+		t.Fatalf("wait for sharkd: %v", err)
+	}
+}
+
+// TestNewSharkdClientInvalidGreeting checks that a bad greeting returns an error.
+func TestNewSharkdClientInvalidGreeting(t *testing.T) {
+	writeFakeSharkd(t, "printf 'Unexpected greeting.\\n' >&2\ncat >/dev/null\n")
+
+	client, err := NewSharkdClient()
+	if err == nil {
+		t.Fatal("NewSharkdClient() error = nil, want error")
+	}
+	if client != nil {
+		t.Fatalf("NewSharkdClient() = %#v, want nil", client)
+	}
+}
+
+// TestClose checks that Close sends bye and waits for sharkd to exit.
+func TestClose(t *testing.T) {
+	client, err := NewSharkdClient()
+	if err != nil {
+		t.Fatalf("NewSharkdClient() error = %v", err)
+	}
+	if err := client.Close(); err != nil {
+		t.Fatalf("Close() error = %v", err)
+	}
+}
+
+// TestCloseKillsUnresponsiveSharkd checks that Close kills sharkd when bye fails.
+func TestCloseKillsUnresponsiveSharkd(t *testing.T) {
+	cmd := exec.Command("sleep", "10")
+	if err := cmd.Start(); err != nil {
+		t.Fatalf("start sleep: %v", err)
+	}
+
+	client := &SharkdClient{cmd: cmd}
+	if err := client.Close(); err != nil {
+		t.Fatalf("Close() error = %v", err)
+	}
+}
+
+// TestBye checks that Bye sends the request and accepts an OK response.
+func TestBye(t *testing.T) {
+	t.Parallel()
+
+	var requestBuf bytes.Buffer
+	client := &SharkdClient{
+		stdin:          bufferWriteCloser{Buffer: &requestBuf},
+		stdout:         io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","id":1,"result":{"status":"OK"}}`)),
+		jsonRPCVersion: "2.0",
+	}
+
+	response, err := client.Bye()
+	if err != nil {
+		t.Fatalf("Bye() error = %v", err)
+	}
+	if response.Result.Status != "OK" {
+		t.Fatalf("Bye() status = %q, want %q", response.Result.Status, "OK")
+	}
+
+	var request ByeRequest
+	if err := json.Unmarshal(requestBuf.Bytes(), &request); err != nil {
+		t.Fatalf("unmarshal request: %v", err)
+	}
+	if request.Method != MethodBye {
+		t.Fatalf("request method = %q, want %q", request.Method, MethodBye)
+	}
+}
+
+// TestFrames checks that Frames sends the request and decodes the result.
+func TestFrames(t *testing.T) {
+	t.Parallel()
+
+	var requestBuf bytes.Buffer
+	client := &SharkdClient{
+		stdin:          bufferWriteCloser{Buffer: &requestBuf},
+		stdout:         io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","id":1,"result":[{"c":["3","0.185438","255.255.255.255","ff02::1","ICMPv6","110","Router Advertisement"],"num":3,"bg":"fce0ff","fg":"12272e"},{"c":["4","0.189285","192.0.2.10","ff02::1","ICMPv6","170","Multicast Listener Report Message v2"],"num":4,"bg":"fce0ff","fg":"12272e"},{"c":["6","0.229739","198.51.100.20","203.0.113.30","TLSv1.2","167","Application Data"],"num":6,"bg":"e7e6ff","fg":"12272e"}]}`)),
+		jsonRPCVersion: "2.0",
+	}
+
+	response, err := client.Frames(FramesParams{Filter: "ipv6", Skip: 1, Limit: 2, Refs: "1"})
+	if err != nil {
+		t.Fatalf("Frames() error = %v", err)
+	}
+	if len(response.Result) != 3 {
+		t.Fatalf("Frames() result length = %d, want 3", len(response.Result))
+	}
+	if response.Result[0].Num != 3 {
+		t.Fatalf("Frames() first frame number = %d, want 3", response.Result[0].Num)
+	}
+	if len(response.Result[0].Columns) != 7 {
+		t.Fatalf("Frames() first frame columns = %d, want 7", len(response.Result[0].Columns))
+	}
+	if response.Result[0].BG != "fce0ff" || response.Result[0].FG != "12272e" {
+		t.Fatalf("Frames() first frame colors = %q, %q, want %q, %q", response.Result[0].BG, response.Result[0].FG, "fce0ff", "12272e")
+	}
+
+	var request FramesRequest
+	if err := json.Unmarshal(requestBuf.Bytes(), &request); err != nil {
+		t.Fatalf("unmarshal request: %v", err)
+	}
+	if request.Method != MethodFrames {
+		t.Fatalf("request method = %q, want %q", request.Method, MethodFrames)
+	}
+	if request.Params.Filter != "ipv6" || request.Params.Skip != 1 || request.Params.Limit != 2 || request.Params.Refs != "1" {
+		t.Fatalf("request params = %#v, want filter, skip, limit, and refs", request.Params)
+	}
+}
+
+// TestStatus checks that Status sends the request and decodes the result.
+func TestStatus(t *testing.T) {
+	t.Parallel()
+
+	var requestBuf bytes.Buffer
+	client := &SharkdClient{
+		stdin:          bufferWriteCloser{Buffer: &requestBuf},
+		stdout:         io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","id":1,"result":{"frames":15483,"duration":121.416735000,"filename":"noisy_traffic.pcap","filesize":20761743,"columns":["No.","Time","Source","Destination","Protocol","Length","Info"],"column_info":[{"title":"No.","format":"%m","visible":true,"display":"R"},{"title":"Time","format":"%t","visible":true,"display":"R"},{"title":"Source","format":"%s","visible":true,"display":"R"},{"title":"Destination","format":"%d","visible":true,"display":"R"},{"title":"Protocol","format":"%p","visible":true,"display":"R"},{"title":"Length","format":"%L","visible":true,"display":"R"},{"title":"Info","format":"%i","visible":true,"display":"R"}]}}`)),
+		jsonRPCVersion: "2.0",
+	}
+
+	response, err := client.Status()
+	if err != nil {
+		t.Fatalf("Status() error = %v", err)
+	}
+	if response.Result.Frames != 15483 {
+		t.Fatalf("Status() frames = %d, want %d", response.Result.Frames, 15483)
+	}
+	if response.Result.Duration != 121.416735 {
+		t.Fatalf("Status() duration = %f, want %f", response.Result.Duration, 121.416735)
+	}
+	if response.Result.Filename != "noisy_traffic.pcap" {
+		t.Fatalf("Status() filename = %q, want %q", response.Result.Filename, "noisy_traffic.pcap")
+	}
+	if response.Result.Filesize != 20761743 {
+		t.Fatalf("Status() filesize = %d, want %d", response.Result.Filesize, 20761743)
+	}
+	if len(response.Result.Columns) != 7 {
+		t.Fatalf("Status() columns = %d, want 7", len(response.Result.Columns))
+	}
+	if len(response.Result.ColumnInfo) != 7 {
+		t.Fatalf("Status() column_info = %d, want 7", len(response.Result.ColumnInfo))
+	}
+	if response.Result.ColumnInfo[0] != (ColumnInfo{Title: "No.", Format: "%m", Visible: true, Display: DisplayTypeStrings}) {
+		t.Fatalf("Status() column_info[0] = %#v, want first column info", response.Result.ColumnInfo[0])
+	}
+
+	var request StatusRequest
+	if err := json.Unmarshal(requestBuf.Bytes(), &request); err != nil {
+		t.Fatalf("unmarshal request: %v", err)
+	}
+	if request.Method != MethodStatus {
+		t.Fatalf("request method = %q, want %q", request.Method, MethodStatus)
+	}
+}
+
+// TestLoad checks that Load sends the request and accepts an OK response.
+func TestLoad(t *testing.T) {
+	t.Parallel()
+
+	var requestBuf bytes.Buffer
+	client := &SharkdClient{
+		stdin:          bufferWriteCloser{Buffer: &requestBuf},
+		stdout:         io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","id":1,"result":{"status":"OK"}}`)),
+		jsonRPCVersion: "2.0",
+	}
+
+	response, err := client.Load("test.pcap")
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if response.Result.Status != "OK" {
+		t.Fatalf("Load() status = %q, want %q", response.Result.Status, "OK")
+	}
+	if client.filename != "test.pcap" {
+		t.Fatalf("client.filename = %q, want %q", client.filename, "test.pcap")
+	}
+
+	var request LoadRequest
+	if err := json.Unmarshal(requestBuf.Bytes(), &request); err != nil {
+		t.Fatalf("unmarshal request: %v", err)
+	}
+	if request.JSONRPC != "2.0" {
+		t.Fatalf("request jsonrpc = %q, want %q", request.JSONRPC, "2.0")
+	}
+	if request.ID != 1 {
+		t.Fatalf("request id = %d, want 1", request.ID)
+	}
+	if request.Method != MethodLoad {
+		t.Fatalf("request method = %q, want %q", request.Method, MethodLoad)
+	}
+	if request.Params.File != "test.pcap" {
+		t.Fatalf("request file = %q, want %q", request.Params.File, "test.pcap")
+	}
+}
+
+// TestLoadRPCError checks that a sharkd RPC error is returned as an *Error.
+func TestLoadRPCError(t *testing.T) {
+	t.Parallel()
+
+	client := &SharkdClient{
+		stdin:          bufferWriteCloser{Buffer: &bytes.Buffer{}},
+		stdout:         io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","id":1,"error":{"code":-2001,"message":"Unable to open the file"}}`)),
+		jsonRPCVersion: "2.0",
+	}
+
+	response, err := client.Load("missing.pcap")
+	if err == nil {
+		t.Fatal("Load() error = nil, want error")
+	}
+	if response == nil || response.Error == nil {
+		t.Fatalf("Load() response = %#v, want response with error", response)
+	}
+	if response.Error.Code != ErrorCode(-2001) {
+		t.Fatalf("error code = %d, want -2001", response.Error.Code)
+	}
+	if response.Error.Message != "Unable to open the file" {
+		t.Fatalf("error message = %q, want %q", response.Error.Message, "Unable to open the file")
+	}
+
+	if _, ok := errors.AsType[*Error](err); !ok {
+		t.Fatalf("Load() error = %T, want *Error", err)
+	}
+}
+
+// TestLoadInvalidParams checks that an invalid params error is returned.
+func TestLoadInvalidParams(t *testing.T) {
+	t.Parallel()
+
+	client := &SharkdClient{
+		stdin:          bufferWriteCloser{Buffer: &bytes.Buffer{}},
+		stdout:         io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","id":1,"error":{"code":-32602,"message":"Invalid params"}}`)),
+		jsonRPCVersion: "2.0",
+	}
+
+	response, err := client.Load("bad.pcap")
+	if err == nil {
+		t.Fatal("Load() error = nil, want error")
+	}
+	if response == nil || response.Error == nil {
+		t.Fatalf("Load() response = %#v, want response with error", response)
+	}
+	if response.Error.Code != ErrorCodeInvalidParams {
+		t.Fatalf("error code = %d, want %d", response.Error.Code, ErrorCodeInvalidParams)
+	}
+	if response.Error.Message != "Invalid params" {
+		t.Fatalf("error message = %q, want %q", response.Error.Message, "Invalid params")
+	}
+	if _, ok := errors.AsType[*Error](err); !ok {
+		t.Fatalf("Load() error = %T, want *Error", err)
+	}
+}

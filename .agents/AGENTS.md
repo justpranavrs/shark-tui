@@ -4,13 +4,21 @@ This is a guidance to AI agents on this project `shark-tui`.
 
 ## About this Project
 
-This project is a TUI version of wireshark, written in `Go`, which uses `tshark` as the backend of this application.
+This project is a TUI version of wireshark, written in `Go`, which uses `sharkd` as the backend of this application.
 
 ### Documentation
 
 - Always refer to the documentation if any doubts arise on the syntax.
 - The documentation for go modules can be found at [`pkg.go.dev`](https://pkg.go.dev/).
 - Use `gopls mcp` to refer to the documentation.
+
+#### sharkd
+
+- `sharkd` uses JSON-RPC 2.0. The specification for it can be found at [https://www.jsonrpc.org/specification](https://www.jsonrpc.org/specification)
+- `sharkd` JSON-RPC request syntax can be found at [https://www.jsonrpc.org/specification](https://www.jsonrpc.org/specification)
+- The official manual for `sharkd` is [https://www.jsonrpc.org/specification](https://www.jsonrpc.org/specification)
+- The general wiki for `sharkd` is at [https://wiki.wireshark.org/sharkd-JSON-RPC](https://wiki.wireshark.org/sharkd-JSON-RPC)
+- The github repository for wireshark is [https://gitlab.com/wireshark/wireshark](https://gitlab.com/wireshark/wireshark)
 
 ### Rules
 
@@ -31,7 +39,7 @@ This project is a TUI version of wireshark, written in `Go`, which uses `tshark`
 
 ### Dependencies
 
-- `tshark` is the main backend of this application. Use `man tshark` for flags and filters syntax.
+- `sharkd` is the main backend of this application. Use `man sharkd` for flags and filters syntax.
 - For help on capture filter syntax, check `man pcap-filter`.
 - It uses [`tview`](https://github.com/rivo/tview/wiki) to build the UI layouts.
 
@@ -43,5 +51,5 @@ This project is a TUI version of wireshark, written in `Go`, which uses `tshark`
   - `cli/` containss the cli options and when it hands over to the application.
   - `config/` holds the configuration of the application which can be changed by the users.
   - `dto/` contains the objects and structs defined for the entire repository.
-  - `tshark/` contains backend calls to tshark.
+  - `sharkd/` contains backend calls to sharkd.
   - `ui/` contains the ui components of the project.

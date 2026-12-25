@@ -13,7 +13,7 @@ import (
 // main is the entrypoint of shark. It parses CLI flags and either prints
 // help/version information or launches the TUI application.
 func main() {
-	// Creates the context which declares the lifetime of the tshark backend.
+	// Creates the context which declares the lifetime of the sharkd backend.
 	// Cancels the context when this function returns.
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
