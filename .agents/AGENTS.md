@@ -39,8 +39,8 @@ This project is a TUI version of wireshark, written in `Go`, which uses `tshark`
 
 - `cmd/` contains the command line tool and entrypoint of the application
 - `internal/` contains the code private to this project. Below are the subdirectories.
+  - `app/` contains the `TuiApp` struct which is the root of the entire application.
   - `cli/` containss the cli options and when it hands over to the application.
-  - `config/` contains configuration of the project.
-  - `events/` defines the keyboard or mouse events for the UI components.
+  - `dto/` contains the objects and structs defined for the entire repository.
   - `tshark/` contains backend calls to tshark.
   - `ui/` contains the ui components of the project.

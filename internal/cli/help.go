@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"io"
 	"strings"
-
-	"github.com/justpranavrs/shark-tui/internal/config"
 )
+
+// SemVer is the current version of shark-tui in the semantic versioning format.
+const SemVer = "0.0.1"
 
 // PrintUsage writes the CLI usage and flag help text to w.
 func PrintUsage(w io.Writer) {
@@ -20,7 +21,7 @@ func PrintUsage(w io.Writer) {
 A terminal user interface for Wireshark using tshark as backend.
 
 Flags:
-`, config.ProgramName)
+`, ProgramName)
 
 	for _, def := range flagDefinitions(&options) {
 		// Read the description via the FlagSet metadata.
@@ -42,5 +43,5 @@ Flags:
 
 // PrintVersion writes the application version to w.
 func PrintVersion(w io.Writer) {
-	_, _ = fmt.Fprintf(w, "%s v%s\n", config.ProgramName, config.SemVer)
+	_, _ = fmt.Fprintf(w, "%s v%s\n", ProgramName, SemVer)
 }

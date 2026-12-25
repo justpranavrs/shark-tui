@@ -1,28 +1,53 @@
 package ui
 
 import (
+	"github.com/gdamore/tcell/v2"
 	"github.com/justpranavrs/shark-tui/internal/dto"
 	"github.com/rivo/tview"
 )
 
-// CreatePacketList returns a pane which contains the list of packets from the packet capture.
-// It gives a brief information on the packet.
-func CreatePacketList() *tview.Table {
-	table := tview.NewTable().SetBorders(false).SetSelectable(true, false)
-	table.SetBorder(true)
-	table.SetTitle("Packet List")
-	table.SetTitleAlign(tview.AlignLeft)
-	// Keep the header row pinned at the top while the packet rows scroll.
-	table.SetFixed(1, 1)
+// PacketList is the widget for the packet list pane, which displays all
+// packets in the capture and calls onEnter when Enter is pressed.
+type PacketList struct {
+	*tview.Table
 
-	return table
+	onEnter func()
 }
 
-// PopulatePacketList fills the packet list table with column headers and one
-// row per parsed packet.
-func PopulatePacketList(table *tview.Table, packets []dto.Packet) {
+// CreatePacketList returns a new packet list pane displaying all packets in the
+// capture.
+func CreatePacketList(onEnter func()) *PacketList {
+	list := &PacketList{
+		Table:   tview.NewTable().SetBorders(false).SetSelectable(true, false),
+		onEnter: onEnter,
+	}
+	list.SetBorder(true)
+	list.SetTitle("Packet List")
+	list.SetTitleAlign(tview.AlignLeft)
+	// Keep the header row pinned at the top while the packet rows scroll.
+	list.SetFixed(1, 1)
+	list.SetInputCapture(list.handleInputCapture)
+
+	return list
+}
+
+// handleInputCapture handles keys pressed while the packet list is focused.
+func (pl *PacketList) handleInputCapture(event *tcell.EventKey) *tcell.EventKey {
+	switch event.Key() {
+	case tcell.KeyEnter:
+		if pl.onEnter != nil {
+			pl.onEnter()
+		}
+		return nil
+	default:
+		return event
+	}
+}
+
+// Populate fills the packet list with the packets to display.
+func (pl *PacketList) Populate(packets []dto.Packet) {
 	for column, header := range dto.Headers {
-		table.SetCell(0, column, tview.NewTableCell(header).SetSelectable(false).SetExpansion(1))
+		pl.SetCell(0, column, tview.NewTableCell(header).SetSelectable(false).SetExpansion(1))
 	}
 
 	for index, packet := range packets {
@@ -37,11 +62,11 @@ func PopulatePacketList(table *tview.Table, packets []dto.Packet) {
 		}
 
 		for column, value := range values {
-			table.SetCell(index+1, column, tview.NewTableCell(value))
+			pl.SetCell(index+1, column, tview.NewTableCell(value))
 		}
 	}
 
 	// The table starts in track-end mode while empty, which would hide the
 	// header row once packets are added. Scroll back to the first row.
-	table.ScrollToBeginning()
+	pl.ScrollToBeginning()
 }

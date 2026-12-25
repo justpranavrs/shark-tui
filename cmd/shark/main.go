@@ -40,7 +40,9 @@ func main() {
 		return
 	}
 
-	if err := app.Run(ctx, options.ReadFile, options.DisplayFilter); err != nil {
+	tuiApp := app.NewTuiApplication(ctx, options.ReadFile)
+	tuiApp.LoadPackets(options.DisplayFilter)
+	if err := tuiApp.Run(); err != nil {
 		exit(err)
 	}
 }

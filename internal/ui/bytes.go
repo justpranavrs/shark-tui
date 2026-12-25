@@ -2,9 +2,16 @@ package ui
 
 import "github.com/rivo/tview"
 
-// CreatePacketBytes returns a pane which shows the packet in form of its bytes.
-func CreatePacketBytes() *tview.TextView {
-	bytes := tview.NewTextView()
+// PacketBytes is the widget for the packet bytes pane.
+type PacketBytes struct {
+	*tview.TextView
+}
+
+// CreatePacketBytes returns a new packet bytes pane.
+func CreatePacketBytes() *PacketBytes {
+	bytes := &PacketBytes{
+		TextView: tview.NewTextView(),
+	}
 	bytes.SetBorder(true)
 	bytes.SetTitle("Packet Bytes")
 	bytes.SetTitleAlign(tview.AlignLeft)

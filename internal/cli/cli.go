@@ -3,9 +3,10 @@ package cli
 import (
 	"flag"
 	"io"
-
-	"github.com/justpranavrs/shark-tui/internal/config"
 )
+
+// ProgramName is the canonical name of the application and CLI binary.
+const ProgramName = "shark"
 
 // Options holds the command-line options parsed for shark.
 type Options struct {
@@ -68,7 +69,7 @@ func flagDefinitions(options *Options) []flagDef {
 // registered. The same target and description are reused for each alias of a
 // logical flag.
 func newFlagSet(options *Options) *flag.FlagSet {
-	flagSet := flag.NewFlagSet(config.ProgramName, flag.ContinueOnError)
+	flagSet := flag.NewFlagSet(ProgramName, flag.ContinueOnError)
 	// Suppress flag's default error/usage output so the caller controls it.
 	flagSet.SetOutput(io.Discard)
 
