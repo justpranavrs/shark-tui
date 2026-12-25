@@ -18,7 +18,7 @@ func TestParseLine(t *testing.T) {
 	}
 
 	// Verify every parsed column matches the input line.
-	want := dto.Packet{
+	want := dto.PacketInfo{
 		Number:      "1",
 		Time:        "0.000000000",
 		Source:      "fe80::1",
@@ -60,5 +60,61 @@ func TestParseOutput(t *testing.T) {
 	packets := ParseOutput(output)
 	if len(packets) != 2 {
 		t.Fatalf("ParseOutput() returned %d packets, want 2", len(packets))
+	}
+}
+
+// TestParseDetails verifies that verbose tshark output is split into one block
+// per packet using frame headers.
+func TestParseDetails(t *testing.T) {
+	t.Parallel()
+
+	output := "Frame 1: Packet, 46 bytes on wire\n" +
+		"    Ethernet II, Src: aa:bb\n" +
+		"\n" +
+		"Frame 2: Packet, 60 bytes on wire\n" +
+		"    Internet Protocol Version 4\n" +
+		"        Source Address: 10.0.0.1\n" +
+		"\n"
+
+	details := ParseDetails(output)
+	if len(details) != 2 {
+		t.Fatalf("ParseDetails() returned %d blocks, want 2", len(details))
+	}
+
+	wantFirst := "Frame 1: Packet, 46 bytes on wire\n    Ethernet II, Src: aa:bb"
+	if details[0] != wantFirst {
+		t.Fatalf("ParseDetails()[0] = %q, want %q", details[0], wantFirst)
+	}
+
+	wantSecond := "Frame 2: Packet, 60 bytes on wire\n    Internet Protocol Version 4\n        Source Address: 10.0.0.1"
+	if details[1] != wantSecond {
+		t.Fatalf("ParseDetails()[1] = %q, want %q", details[1], wantSecond)
+	}
+}
+
+// TestParseBytes verifies that hex dump output is split into one block per
+// packet and that blank lines are ignored.
+func TestParseBytes(t *testing.T) {
+	t.Parallel()
+
+	output := "0000  00 11 22 33\n" +
+		"0010  44 55 66 77\n" +
+		"\n" +
+		"0000  aa bb cc dd\n" +
+		"\n"
+
+	bytes := ParseBytes(output)
+	if len(bytes) != 2 {
+		t.Fatalf("ParseBytes() returned %d blocks, want 2", len(bytes))
+	}
+
+	wantFirst := "0000  00 11 22 33\n0010  44 55 66 77"
+	if bytes[0] != wantFirst {
+		t.Fatalf("ParseBytes()[0] = %q, want %q", bytes[0], wantFirst)
+	}
+
+	wantSecond := "0000  aa bb cc dd"
+	if bytes[1] != wantSecond {
+		t.Fatalf("ParseBytes()[1] = %q, want %q", bytes[1], wantSecond)
 	}
 }

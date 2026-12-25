@@ -18,3 +18,8 @@ func CreatePacketBytes() *PacketBytes {
 
 	return bytes
 }
+
+// Populate fills the packet bytes pane with the given bytes text.
+func (pb *PacketBytes) Populate(bytes string) {
+	pb.SetText(bytes)
+}

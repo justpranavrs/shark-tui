@@ -18,3 +18,8 @@ func CreatePacketDetails() *PacketDetails {
 
 	return details
 }
+
+// Populate fills the packet details pane with the given details text.
+func (pd *PacketDetails) Populate(details string) {
+	pd.SetText(details)
+}

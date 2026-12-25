@@ -1,7 +1,7 @@
 package dto
 
-// Packet holds the summary fields parsed from one tshark output line.
-type Packet struct {
+// PacketInfo holds the summary fields shown in the packet list.
+type PacketInfo struct {
 	Number      string
 	Time        string
 	Source      string
@@ -11,5 +11,13 @@ type Packet struct {
 	Info        string
 }
 
-// Headers holds the table column headers matching Packet's fields.
+// Packet holds all parsed data for one packet: its summary info, verbose
+// details, and raw bytes dump.
+type Packet struct {
+	Info    PacketInfo
+	Details string
+	Bytes   string
+}
+
+// Headers holds the table column headers matching PacketInfo's fields.
 var Headers = []string{"No.", "Time", "Source", "Destination", "Protocol", "Length", "Info"}

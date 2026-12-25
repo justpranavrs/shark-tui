@@ -7,19 +7,22 @@ import (
 )
 
 // PacketList is the widget for the packet list pane, which displays all
-// packets in the capture and calls onEnter when Enter is pressed.
+// packets in the capture, calls onSelectChange when the selected packet
+// changes, and calls onEnter when Enter is pressed.
 type PacketList struct {
 	*tview.Table
 
-	onEnter func()
+	onSelectChange func(index int)
+	onEnter        func()
 }
 
 // CreatePacketList returns a new packet list pane displaying all packets in the
 // capture.
-func CreatePacketList(onEnter func()) *PacketList {
+func CreatePacketList(onEnter func(), onSelectChange func(index int)) *PacketList {
 	list := &PacketList{
-		Table:   tview.NewTable().SetBorders(false).SetSelectable(true, false),
-		onEnter: onEnter,
+		Table:          tview.NewTable().SetBorders(false).SetSelectable(true, false),
+		onSelectChange: onSelectChange,
+		onEnter:        onEnter,
 	}
 	list.SetBorder(true)
 	list.SetTitle("Packet List")
@@ -27,6 +30,13 @@ func CreatePacketList(onEnter func()) *PacketList {
 	// Keep the header row pinned at the top while the packet rows scroll.
 	list.SetFixed(1, 1)
 	list.SetInputCapture(list.handleInputCapture)
+	list.SetSelectionChangedFunc(func(row, _ int) {
+		// Row 0 is the header, so packet rows start at 1.
+		if row <= 0 || list.onSelectChange == nil {
+			return
+		}
+		list.onSelectChange(row - 1)
+	})
 
 	return list
 }
@@ -52,13 +62,13 @@ func (pl *PacketList) Populate(packets []dto.Packet) {
 
 	for index, packet := range packets {
 		values := []string{
-			packet.Number,
-			packet.Time,
-			packet.Source,
-			packet.Destination,
-			packet.Protocol,
-			packet.Length,
-			packet.Info,
+			packet.Info.Number,
+			packet.Info.Time,
+			packet.Info.Source,
+			packet.Info.Destination,
+			packet.Info.Protocol,
+			packet.Info.Length,
+			packet.Info.Info,
 		}
 
 		for column, value := range values {
