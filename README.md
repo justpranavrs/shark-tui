@@ -1,15 +1,18 @@
 # shark-tui
 
-A terminal user interface (TUI) for Wireshark, built in Go backed by `sharkd`.
+A terminal user interface (TUI) for Wireshark, built in Go backed by `sharkd` as its primary backend.
 
 ## About
 
 `shark-tui` provides a terminal-based interface for inspecting network packets.
+It uses `sharkd` as its primary backend for loading files, filtering packets, retrieving packet details and bytes.
+`tshark` is used for features that `sharkd` cannot offer.
 
 ## Requirements
 
 - Go 1.27+
 - `sharkd` available in your `PATH`
+- `tshark` available in your `PATH`
 
 ## Installation
 
@@ -29,7 +32,7 @@ go build -o shark ./cmd
 Usage:
   shark [flags]
 
-A terminal user interface for Wireshark using sharkd as backend.
+A terminal user interface for Wireshark using sharkd as its primary backend.
 
 Flags:
   -h, --help                show help information

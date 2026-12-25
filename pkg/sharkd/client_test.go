@@ -201,6 +201,9 @@ func TestStatus(t *testing.T) {
 	if response.Result.ColumnInfo[0] != (ColumnInfo{Title: "No.", Format: "%m", Visible: true, Display: DisplayTypeStrings}) {
 		t.Fatalf("Status() column_info[0] = %#v, want first column info", response.Result.ColumnInfo[0])
 	}
+	if len(client.Columns()) != 7 || client.Columns()[0] != "No." {
+		t.Fatalf("client.Columns() = %v, want 7 column headers beginning with %q", client.Columns(), "No.")
+	}
 
 	var request StatusRequest
 	if err := json.Unmarshal(requestBuf.Bytes(), &request); err != nil {
@@ -229,8 +232,8 @@ func TestLoad(t *testing.T) {
 	if response.Result.Status != "OK" {
 		t.Fatalf("Load() status = %q, want %q", response.Result.Status, "OK")
 	}
-	if client.filename != "test.pcap" {
-		t.Fatalf("client.filename = %q, want %q", client.filename, "test.pcap")
+	if client.Filename() != "test.pcap" {
+		t.Fatalf("client.Filename() = %q, want %q", client.Filename(), "test.pcap")
 	}
 
 	var request LoadRequest

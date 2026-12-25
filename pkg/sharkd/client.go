@@ -15,6 +15,14 @@ import (
 // SharkdGreeting is the message sharkd writes to stderr when it starts.
 const SharkdGreeting = "Hello in child."
 
+// Metadata holds information about the loaded capture file.
+type Metadata struct {
+	// Filename is the path of the loaded capture file.
+	Filename string
+	// Columns are the packet list column headers.
+	Columns []string
+}
+
 // SharkdClient manages a sharkd process and its JSON-RPC communication.
 type SharkdClient struct {
 	// mu serializes requests to sharkd.
@@ -31,8 +39,8 @@ type SharkdClient struct {
 	jsonRPCVersion string
 	// lastID is the identifier of the most recently sent request.
 	lastID int
-	// filename is the path of the loaded capture file.
-	filename string
+	// metadata holds cached information about the loaded capture file.
+	metadata Metadata
 }
 
 // NewSharkdClient starts a sharkd process and verifies its greeting.
@@ -154,6 +162,16 @@ func (c *SharkdClient) Close() error {
 	return nil
 }
 
+// Filename returns the path of the loaded capture file.
+func (c *SharkdClient) Filename() string {
+	return c.metadata.Filename
+}
+
+// Columns returns the packet list column headers.
+func (c *SharkdClient) Columns() []string {
+	return c.metadata.Columns
+}
+
 // Frames gets packet list information for matching frames.
 func (c *SharkdClient) Frames(params FramesParams) (*FramesResponse, error) {
 	response := new(FramesResponse)
@@ -177,6 +195,8 @@ func (c *SharkdClient) Status() (*StatusResponse, error) {
 		return response, response.Error
 	}
 
+	c.metadata.Columns = response.Result.Columns
+
 	return response, nil
 }
 
@@ -193,7 +213,7 @@ func (c *SharkdClient) Load(filename string) (*LoadResponse, error) {
 		return response, fmt.Errorf("load file: %s", response.Result.Status)
 	}
 
-	c.filename = filename
+	c.metadata.Filename = filename
 
 	return response, nil
 }

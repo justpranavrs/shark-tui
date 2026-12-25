@@ -4,7 +4,7 @@ This is a guidance to AI agents on this project `shark-tui`.
 
 ## About this Project
 
-This project is a TUI version of wireshark, written in `Go`, which uses `sharkd` as the backend of this application.
+This project is a TUI version of wireshark, written in `Go`, which uses `sharkd` and `tshark` as the backend of this application.
 
 ### Documentation
 
@@ -40,6 +40,7 @@ This project is a TUI version of wireshark, written in `Go`, which uses `sharkd`
 ### Dependencies
 
 - `sharkd` is the main backend of this application. Use `man sharkd` for flags and filters syntax.
+- `tshark` is the secondary backend of this application. Use `man tshark` for its flags and syntax.
 - For help on capture filter syntax, check `man pcap-filter`.
 - It uses [`tview`](https://github.com/rivo/tview/wiki) to build the UI layouts.
 
@@ -52,4 +53,5 @@ This project is a TUI version of wireshark, written in `Go`, which uses `sharkd`
   - `config/` holds the configuration of the application which can be changed by the users.
   - `dto/` contains the objects and structs defined for the entire repository.
   - `sharkd/` contains backend calls to sharkd.
+  - `tshark/` contains backend command execution with tshark.
   - `ui/` contains the ui components of the project.

@@ -2,17 +2,19 @@ package app
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/justpranavrs/shark-tui/internal/backend"
 	"github.com/justpranavrs/shark-tui/internal/config"
 	"github.com/justpranavrs/shark-tui/internal/dto"
-	"github.com/justpranavrs/shark-tui/internal/tshark"
 	"github.com/justpranavrs/shark-tui/internal/ui"
+	"github.com/justpranavrs/shark-tui/pkg/sharkd"
 	"github.com/rivo/tview"
 )
 
 // TuiApp is the root of the application. It owns the application context, the
-// UI widgets, the error channel for background work, and the capture filename.
+// UI widgets, the error channel for background work, and the sharkd client.
 type TuiApp struct {
 	*tview.Application
 
@@ -25,18 +27,35 @@ type TuiApp struct {
 	details     *ui.PacketDetails
 	packetBytes *ui.PacketBytes
 
-	packets  []dto.Packet
-	errCh    chan error
-	filename string
+	packets []dto.Packet
+	errCh   chan error
+	client  *sharkd.SharkdClient
 }
 
-// NewTuiApplication creates the tview application and its UI widgets.
-func NewTuiApplication(ctx context.Context, filename string) *TuiApp {
+// NewTuiApplication creates the tview application, starts sharkd, loads the
+// capture file, and caches file metadata.
+func NewTuiApplication(ctx context.Context, filename string) (*TuiApp, error) {
+	client, err := sharkd.NewSharkdClient()
+	if err != nil {
+		return nil, fmt.Errorf("create sharkd client: %w", err)
+	}
+
+	if filename != "" {
+		if _, err := client.Load(filename); err != nil {
+			_ = client.Close()
+			return nil, fmt.Errorf("load file: %w", err)
+		}
+	}
+	if _, err := client.Status(); err != nil {
+		_ = client.Close()
+		return nil, fmt.Errorf("get status: %w", err)
+	}
+
 	tuiApp := &TuiApp{
 		Application: tview.NewApplication(),
 		ctx:         ctx,
 		errCh:       make(chan error, 1),
-		filename:    filename,
+		client:      client,
 	}
 
 	tuiApp.root = tview.NewFlex()
@@ -50,17 +69,18 @@ func NewTuiApplication(ctx context.Context, filename string) *TuiApp {
 		tuiApp.SetFocus(tuiApp.packetList)
 	})
 
-	return tuiApp
+	return tuiApp, nil
 }
 
 // LoadPackets reads the capture asynchronously using the given display filter
 // and populates the packet list on the UI goroutine.
 func (t *TuiApp) LoadPackets(displayFilter string) {
-	if t.filename == "" {
+	filename := t.client.Filename()
+	if filename == "" {
 		return
 	}
 
-	tshark.ReadPacketsAsync(t.ctx, t.filename, displayFilter, func(packets []dto.Packet, err error) {
+	backend.ReadPacketsAsync(t.ctx, t.client, displayFilter, func(packets []dto.Packet, err error) {
 		if err != nil {
 			t.errCh <- err
 			t.QueueUpdateDraw(func() {
@@ -83,6 +103,10 @@ func (t *TuiApp) LoadPackets(displayFilter string) {
 // Run wires the root layout and global input capture, then runs the event
 // loop and returns any backend error collected while it was running.
 func (t *TuiApp) Run() error {
+	defer func() {
+		_ = t.client.Close()
+	}()
+
 	// Stack filter, packet list, and bottom panels vertically.
 	// The packet list receives initial focus when the root layout is focused.
 	t.root = t.root.SetDirection(tview.FlexRow).
