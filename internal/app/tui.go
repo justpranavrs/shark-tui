@@ -4,18 +4,11 @@ import (
 	"context"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/justpranavrs/shark-tui/internal/config"
 	"github.com/justpranavrs/shark-tui/internal/dto"
 	"github.com/justpranavrs/shark-tui/internal/tshark"
 	"github.com/justpranavrs/shark-tui/internal/ui"
 	"github.com/rivo/tview"
-)
-
-// Default layout proportions for the bottom panes.
-const (
-	// PacketDetailsProportion is the default flex proportion for the packet details pane.
-	PacketDetailsProportion = 60
-	// PacketBytesProportion is the default flex proportion for the packet bytes pane.
-	PacketBytesProportion = 40
 )
 
 // TuiApp is the root of the application. It owns the application context, the
@@ -23,14 +16,18 @@ const (
 type TuiApp struct {
 	*tview.Application
 
-	ctx         context.Context
+	ctx context.Context
+
+	// UI widgets of the application
+	root        *tview.Flex
 	filter      *ui.FilterInput
 	packetList  *ui.PacketList
 	details     *ui.PacketDetails
 	packetBytes *ui.PacketBytes
-	packets     []dto.Packet
-	errCh       chan error
-	filename    string
+
+	packets  []dto.Packet
+	errCh    chan error
+	filename string
 }
 
 // NewTuiApplication creates the tview application and its UI widgets.
@@ -42,6 +39,7 @@ func NewTuiApplication(ctx context.Context, filename string) *TuiApp {
 		filename:    filename,
 	}
 
+	tuiApp.root = tview.NewFlex()
 	tuiApp.details = ui.CreatePacketDetails()
 	tuiApp.packetBytes = ui.CreatePacketBytes()
 	tuiApp.packetList = ui.CreatePacketList(func() {
@@ -85,20 +83,23 @@ func (t *TuiApp) LoadPackets(displayFilter string) {
 // Run wires the root layout and global input capture, then runs the event
 // loop and returns any backend error collected while it was running.
 func (t *TuiApp) Run() error {
-	// Arrange the bottom panes side by side using the configured proportions.
-	bottomPanels := tview.NewFlex().SetDirection(tview.FlexColumn).
-		AddItem(t.details, 0, PacketDetailsProportion, false).
-		AddItem(t.packetBytes, 0, PacketBytesProportion, false)
-
 	// Stack filter, packet list, and bottom panels vertically.
 	// The packet list receives initial focus when the root layout is focused.
-	rootLayout := tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(t.filter, 3, 0, false).
-		AddItem(t.packetList, 0, 1, true).
-		AddItem(bottomPanels, 0, 1, false)
+	t.root = t.root.SetDirection(tview.FlexRow).
+		AddItem(t.filter, 3, 0, false)
+
+	if !config.ExpandFocusedSidePanel {
+		t.root = t.root.AddItem(t.packetList, 0, config.PacketListProportion, true).
+			AddItem(t.details, 0, config.PacketDetailsProportion, false).
+			AddItem(t.packetBytes, 0, config.PacketBytesProportion, false)
+	} else {
+		t.root = t.root.AddItem(t.packetList, 0, config.ExpandSidePanelWeight, true).
+			AddItem(t.details, 0, 1, false).
+			AddItem(t.packetBytes, 0, 1, false)
+	}
 
 	// Set the root layout as fullscreen and register global shortcuts.
-	t.SetRoot(rootLayout, true)
+	t.SetRoot(t.root, true)
 	t.SetInputCapture(t.handleInputCapture)
 
 	// Run the application.
@@ -112,6 +113,21 @@ func (t *TuiApp) Run() error {
 	default:
 		return nil
 	}
+}
+
+// SetFocus gives the focus to a new primitive.
+// All key events will be directed down hierarchy if not caught by the above parent primitives.
+func (t *TuiApp) SetFocus(p tview.Primitive) *tview.Application {
+	focus := t.GetFocus()
+	if config.ExpandFocusedSidePanel {
+		if p != t.filter {
+			t.root.ResizeItem(p, 0, config.ExpandSidePanelWeight)
+		}
+		if focus != t.filter {
+			t.root.ResizeItem(focus, 0, 1)
+		}
+	}
+	return t.Application.SetFocus(p)
 }
 
 // handleInputCapture handles application-wide key presses.
