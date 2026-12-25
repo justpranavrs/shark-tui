@@ -3,7 +3,7 @@ module github.com/justpranavrs/shark-tui
 go 1.27.5
 
 require (
-	github.com/gdamore/tcell/v2 v2.8.1
+	github.com/gdamore/tcell/v2 v2.13.10
 	github.com/rivo/tview v0.42.0
 )
 
