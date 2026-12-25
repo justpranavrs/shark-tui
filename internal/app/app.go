@@ -13,7 +13,7 @@ import (
 
 // Run creates the tview application, builds the UI components, wires their
 // key events, assembles the overall layout, and runs the event loop.
-func Run(ctx context.Context, filename string, displayFilter string) error {
+func Run(ctx context.Context, filename, displayFilter string) error {
 	tuiApp := tview.NewApplication()
 
 	// Create the main UI components.
@@ -39,10 +39,9 @@ func Run(ctx context.Context, filename string, displayFilter string) error {
 		AddItem(details, 0, config.PacketDetailsProportion, false).
 		AddItem(packetBytes, 0, config.PacketBytesProportion, false)
 
-	// Stack header, filter, packet list, and bottom panels vertically.
+	// Stack filter, packet list, and bottom panels vertically.
 	// The packet list receives initial focus when the root layout is focused.
 	rootLayout := tview.NewFlex().SetDirection(tview.FlexRow).
-		AddItem(ui.CreateHeader(), 1, 0, false).
 		AddItem(filter, 3, 0, false).
 		AddItem(packetList, 0, 1, true).
 		AddItem(bottomPanels, 0, 1, false)
@@ -52,7 +51,7 @@ func Run(ctx context.Context, filename string, displayFilter string) error {
 
 	// Set the root layout as fullscreen and register global shortcuts.
 	tuiApp.SetRoot(rootLayout, true)
-	tuiApp.SetInputCapture(events.InputCapture(tuiApp, filter))
+	tuiApp.SetInputCapture(events.InputCapture(tuiApp, filter, packetList, details, packetBytes))
 
 	// Run the application.
 	if err := tuiApp.Run(); err != nil {
@@ -70,7 +69,7 @@ func Run(ctx context.Context, filename string, displayFilter string) error {
 // loadPackets reads the capture asynchronously and updates the packet list on
 // the UI goroutine. Read errors are sent on readErr and stop the UI so Run can
 // return them to the caller.
-func loadPackets(ctx context.Context, tuiApp *tview.Application, packetList *tview.Table, filename string, displayFilter string, readErr chan<- error) {
+func loadPackets(ctx context.Context, tuiApp *tview.Application, packetList *tview.Table, filename, displayFilter string, readErr chan<- error) {
 	if filename == "" {
 		return
 	}

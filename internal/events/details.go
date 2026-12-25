@@ -6,7 +6,7 @@ import (
 )
 
 // DetailsDone handles keys pressed while the packet details pane is focused.
-func DetailsDone(app *tview.Application, packetList tview.Primitive, packetBytes tview.Primitive) func(key tcell.Key) {
+func DetailsDone(app *tview.Application, packetList, packetBytes tview.Primitive) func(key tcell.Key) {
 	return func(key tcell.Key) {
 		switch key {
 		case tcell.KeyTab:

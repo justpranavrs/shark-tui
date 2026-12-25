@@ -39,10 +39,24 @@ Flags:
   -Y, --display-filter      packet displaY filter as in wireshark display filter syntax
 ```
 
-## Keybindings
+## Global Shortcuts
 
-- `q` — quit the application (when the filter input is not focused)
+When the filter input is not focused:
+
+- `q` — quit the application
 - `/` — focus the filter input
+- `1` — focus the packet list
+- `2` — focus the packet details pane
+- `3` — focus the packet bytes pane
+
+While the filter input is focused:
+
+- `Enter` — apply the display filter and focus the packet list
+
+## Navigation
+
+- `Tab` — move focus to the next pane
+- `Shift+Tab` — move focus to the previous pane
 
 ## License
 

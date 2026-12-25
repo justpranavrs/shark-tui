@@ -6,7 +6,7 @@ import (
 )
 
 // BytesDone handles keys pressed while the packet bytes pane is focused.
-func BytesDone(app *tview.Application, details tview.Primitive, filter tview.Primitive) func(key tcell.Key) {
+func BytesDone(app *tview.Application, details, filter tview.Primitive) func(key tcell.Key) {
 	return func(key tcell.Key) {
 		switch key {
 		case tcell.KeyTab:

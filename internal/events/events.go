@@ -6,7 +6,7 @@ import (
 )
 
 // InputCapture handles application-wide key presses.
-func InputCapture(app *tview.Application, filter tview.Primitive) func(event *tcell.EventKey) *tcell.EventKey {
+func InputCapture(app *tview.Application, filter, packetList, details, packetBytes tview.Primitive) func(event *tcell.EventKey) *tcell.EventKey {
 	return func(event *tcell.EventKey) *tcell.EventKey {
 		// While the filter input is focused, let all keys through for typing.
 		switch app.GetFocus() {
@@ -18,12 +18,21 @@ func InputCapture(app *tview.Application, filter tview.Primitive) func(event *tc
 		case 'q':
 			// q quits the application.
 			app.Stop()
-			return nil
 		case '/':
 			// / focuses the filter input.
-			return FocusFilterKey(app, filter)
+			app.SetFocus(filter)
+		case '1':
+			// 1 focuses the 'Packets List' pane.
+			app.SetFocus(packetList)
+		case '2':
+			// 2 focuses the 'Packets Details' pane.
+			app.SetFocus(details)
+		case '3':
+			// 3 focuses the 'Packets Bytes' pane.
+			app.SetFocus(packetBytes)
 		default:
 			return event
 		}
+		return nil
 	}
 }

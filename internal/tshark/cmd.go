@@ -36,7 +36,7 @@ func ListInterfaces(ctx context.Context) (string, error) {
 
 // ReadPackets runs tshark against the given capture filename and returns the
 // parsed packet summaries.
-func ReadPackets(ctx context.Context, filename string, displayFilter string) ([]dto.Packet, error) {
+func ReadPackets(ctx context.Context, filename, displayFilter string) ([]dto.Packet, error) {
 	output, err := run(ctx, "-r", filename, "-Y", displayFilter)
 	if err != nil {
 		return nil, err
@@ -47,7 +47,7 @@ func ReadPackets(ctx context.Context, filename string, displayFilter string) ([]
 
 // ReadPacketsAsync reads packets in a goroutine and passes the result to
 // onResult when tshark finishes.
-func ReadPacketsAsync(ctx context.Context, filename string, displayFilter string, onResult func([]dto.Packet, error)) {
+func ReadPacketsAsync(ctx context.Context, filename, displayFilter string, onResult func([]dto.Packet, error)) {
 	go func() {
 		packets, err := ReadPackets(ctx, filename, displayFilter)
 		onResult(packets, err)
