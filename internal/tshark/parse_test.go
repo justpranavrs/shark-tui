@@ -6,69 +6,114 @@ import (
 	"github.com/justpranavrs/shark-tui/internal/dto"
 )
 
-// TestParseLine verifies that a default tshark packet summary line is split
-// into the expected packet fields.
 func TestParseLine(t *testing.T) {
 	t.Parallel()
 
-	// Parse a realistic line with leading spaces and the Unicode arrow.
-	packet, ok := ParseLine("    1 0.000000000 fe80::1 → ff02::1 ICMPv6 110 Router Advertisement from aa:bb:cc:dd:ee:ff")
-	if !ok {
-		t.Fatal("ParseLine returned false for valid tshark output")
+	tests := []struct {
+		name string
+		line string
+		want dto.PacketInfo
+		ok   bool
+	}{
+		{
+			name: "full line",
+			line: "    1 0.000000000 fe80::1 → ff02::1 ICMPv6 110 Router Advertisement from aa:bb:cc:dd:ee:ff",
+			want: dto.PacketInfo{
+				Number:      "1",
+				Time:        "0.000000000",
+				Source:      "fe80::1",
+				Destination: "ff02::1",
+				Protocol:    "ICMPv6",
+				Length:      "110",
+				Info:        "Router Advertisement from aa:bb:cc:dd:ee:ff",
+			},
+			ok: true,
+		},
+		{
+			name: "exactly seven fields",
+			line: "2 0.002712505 192.0.2.1 → 198.51.100.1 TCP 66",
+			want: dto.PacketInfo{
+				Number:      "2",
+				Time:        "0.002712505",
+				Source:      "192.0.2.1",
+				Destination: "198.51.100.1",
+				Protocol:    "TCP",
+				Length:      "66",
+				Info:        "",
+			},
+			ok: true,
+		},
+		{
+			name: "whitespace separated fields",
+			line: "\t3\t0.003\t10.0.0.1\t→\t10.0.0.2\tUDP\t42\tdata",
+			want: dto.PacketInfo{
+				Number:      "3",
+				Time:        "0.003",
+				Source:      "10.0.0.1",
+				Destination: "10.0.0.2",
+				Protocol:    "UDP",
+				Length:      "42",
+				Info:        "data",
+			},
+			ok: true,
+		},
+		{
+			name: "missing arrow",
+			line: "1 0.0 192.0.2.1 198.51.100.1 TCP 60 data",
+			ok:   false,
+		},
+		{
+			name: "too few fields",
+			line: "1 0.0 192.0.2.1 → 198.51.100.1 TCP",
+			ok:   false,
+		},
+		{
+			name: "empty line",
+			line: "",
+			ok:   false,
+		},
 	}
 
-	// Verify every parsed column matches the input line.
-	want := dto.PacketInfo{
-		Number:      "1",
-		Time:        "0.000000000",
-		Source:      "fe80::1",
-		Destination: "ff02::1",
-		Protocol:    "ICMPv6",
-		Length:      "110",
-		Info:        "Router Advertisement from aa:bb:cc:dd:ee:ff",
-	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
 
-	if packet != want {
-		t.Fatalf("ParseLine() = %+v, want %+v", packet, want)
+			got, ok := ParseLine(test.line)
+			if ok != test.ok {
+				t.Fatalf("ParseLine(%q) ok = %v, want %v", test.line, ok, test.ok)
+			}
+			if ok && got != test.want {
+				t.Fatalf("ParseLine(%q) = %+v, want %+v", test.line, got, test.want)
+			}
+		})
 	}
 }
 
-// TestParseLineInvalid verifies that lines without the expected tshark packet
-// summary structure are rejected.
-func TestParseLineInvalid(t *testing.T) {
-	t.Parallel()
-
-	// Invalid inputs include empty lines, arbitrary text, and a line missing
-	// the arrow between source and destination.
-	for _, line := range []string{"", "not a tshark line", "1 0.0 192.0.2.1 198.51.100.1 TCP 60 data"} {
-		if _, ok := ParseLine(line); ok {
-			t.Fatalf("ParseLine(%q) returned true, want false", line)
-		}
-	}
-}
-
-// TestParseOutput verifies that ParseOutput keeps valid packet lines and skips
-// blank lines.
 func TestParseOutput(t *testing.T) {
 	t.Parallel()
 
-	// Include a blank line between packets to ensure it is ignored.
 	output := "    1 0.000000000 fe80::1 → ff02::1 ICMPv6 110 Router Advertisement\n" +
 		"\n" +
+		"not a packet line\n" +
 		"2 0.002712505 192.0.2.1 → 198.51.100.1 TCP 66 12345 → 80 [SYN]\n"
 
 	packets := ParseOutput(output)
 	if len(packets) != 2 {
 		t.Fatalf("ParseOutput() returned %d packets, want 2", len(packets))
 	}
+	if packets[0].Number != "1" || packets[0].Info != "Router Advertisement" {
+		t.Fatalf("ParseOutput()[0] = %+v, want first packet", packets[0])
+	}
+	if packets[1].Number != "2" || packets[1].Info != "12345 → 80 [SYN]" {
+		t.Fatalf("ParseOutput()[1] = %+v, want second packet", packets[1])
+	}
 }
 
-// TestParseDetails verifies that verbose tshark output is split into one block
-// per packet using frame headers.
 func TestParseDetails(t *testing.T) {
 	t.Parallel()
 
-	output := "Frame 1: Packet, 46 bytes on wire\n" +
+	output := "leading noise\n" +
+		"Frame 1: Packet, 46 bytes on wire\n" +
 		"    Ethernet II, Src: aa:bb\n" +
 		"\n" +
 		"Frame 2: Packet, 60 bytes on wire\n" +
@@ -92,8 +137,14 @@ func TestParseDetails(t *testing.T) {
 	}
 }
 
-// TestParseBytes verifies that hex dump output is split into one block per
-// packet and that blank lines are ignored.
+func TestParseDetailsNoFrames(t *testing.T) {
+	t.Parallel()
+
+	if details := ParseDetails("no frame here\nstill no frame\n"); len(details) != 0 {
+		t.Fatalf("ParseDetails() returned %d blocks, want 0", len(details))
+	}
+}
+
 func TestParseBytes(t *testing.T) {
 	t.Parallel()
 
@@ -116,5 +167,16 @@ func TestParseBytes(t *testing.T) {
 	wantSecond := "0000  aa bb cc dd"
 	if bytes[1] != wantSecond {
 		t.Fatalf("ParseBytes()[1] = %q, want %q", bytes[1], wantSecond)
+	}
+}
+
+func TestParseBytesEmpty(t *testing.T) {
+	t.Parallel()
+
+	if bytes := ParseBytes(""); len(bytes) != 0 {
+		t.Fatalf("ParseBytes() returned %d blocks, want 0", len(bytes))
+	}
+	if bytes := ParseBytes("\n\n"); len(bytes) != 0 {
+		t.Fatalf("ParseBytes() returned %d blocks, want 0", len(bytes))
 	}
 }

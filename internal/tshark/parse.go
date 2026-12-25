@@ -6,7 +6,9 @@ import (
 	"github.com/justpranavrs/shark-tui/internal/dto"
 )
 
-// ParseLine parses a single default-format tshark packet summary line.
+// ParseLine parses one default-format tshark summary line by splitting it on
+// whitespace. The line must have at least 7 fields, and the 4th field (index 3)
+// must be the source-to-destination arrow.
 func ParseLine(line string) (dto.PacketInfo, bool) {
 	fields := strings.Fields(line)
 	if len(fields) < 7 {
@@ -29,7 +31,8 @@ func ParseLine(line string) (dto.PacketInfo, bool) {
 	}, true
 }
 
-// ParseOutput parses all valid packet summary lines from tshark output.
+// ParseOutput splits summary output by newline and parses each line with
+// ParseLine, skipping lines that are not valid packet summaries.
 func ParseOutput(output string) []dto.PacketInfo {
 	var packets []dto.PacketInfo
 
@@ -46,7 +49,9 @@ func ParseOutput(output string) []dto.PacketInfo {
 }
 
 // ParseDetails splits verbose tshark (-V) output into one detail block per
-// packet using frame headers, in packet order.
+// packet. It reads the output line by line, starts a new block when a line has
+// the "Frame " prefix, and ignores lines before the first frame header. Lines
+// within a block are preserved in order and trailing newlines are trimmed.
 func ParseDetails(output string) []string {
 	var details []string
 	var current strings.Builder
@@ -74,8 +79,9 @@ func ParseDetails(output string) []string {
 	return details
 }
 
-// ParseBytes splits tshark (-x) hex dump output into one block per packet, in
-// packet order.
+// ParseBytes splits tshark (-x) hex dump output into one block per packet. It
+// reads the output line by line, collects contiguous non-empty lines into a
+// block, and closes the block on a blank line. Empty blocks are skipped.
 func ParseBytes(output string) []string {
 	var bytes []string
 	var current strings.Builder
