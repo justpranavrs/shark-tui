@@ -48,6 +48,12 @@ func (pb *PacketBytes) Populate(data []byte) {
 	pb.textView.Highlight()
 }
 
+// Clear removes all bytes and clears any existing highlight.
+func (pb *PacketBytes) Clear() {
+	pb.textView.Clear()
+	pb.textView.Highlight()
+}
+
 // Highlight highlights the bytes in the given [start, length] range and scrolls
 // them into view. A nil or empty range clears any existing highlight.
 func (pb *PacketBytes) Highlight(span []int) {

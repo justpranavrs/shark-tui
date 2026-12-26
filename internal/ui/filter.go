@@ -45,3 +45,9 @@ func (fi *FilterInput) handleDone(key tcell.Key) {
 func (fi *FilterInput) DisplayFilter() string {
 	return fi.displayFilter
 }
+
+// SetDisplayFilter sets the filter text and the applied display filter.
+func (fi *FilterInput) SetDisplayFilter(filter string) {
+	fi.SetText(filter)
+	fi.displayFilter = filter
+}

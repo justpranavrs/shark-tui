@@ -33,6 +33,26 @@ func (pd *PacketDetails) HighlightForNode(node *tview.TreeNode) []int {
 	return ref.Highlight
 }
 
+// Clear removes all detail nodes and clears the current selection.
+func (pd *PacketDetails) Clear() {
+	pd.SetRoot(nil)
+	pd.SetCurrentNode(nil)
+}
+
+// CurrentFilter returns the display filter of the currently selected detail
+// node, or an empty string if no detail node is selected.
+func (pd *PacketDetails) CurrentFilter() string {
+	node := pd.GetCurrentNode()
+	if node == nil {
+		return ""
+	}
+	ref, ok := node.GetReference().(*detailReference)
+	if !ok {
+		return ""
+	}
+	return ref.Filter
+}
+
 // Populate fills the packet details pane with the given protocol tree nodes.
 func (pd *PacketDetails) Populate(details []sharkd.FrameTreeNode) {
 	root := parseDetailsTree(details)
@@ -44,6 +64,8 @@ func (pd *PacketDetails) Populate(details []sharkd.FrameTreeNode) {
 	children := root.GetChildren()
 	if len(children) > 0 {
 		pd.SetCurrentNode(children[0])
+	} else {
+		pd.SetCurrentNode(nil)
 	}
 }
 

@@ -71,6 +71,7 @@ func NewTuiApplication(ctx context.Context, filename, displayFilter string) (*Tu
 	tuiApp.details.SetChangedFunc(func(node *tview.TreeNode) {
 		tuiApp.packetBytes.Highlight(tuiApp.details.HighlightForNode(node))
 	})
+	tuiApp.details.SetInputCapture(tuiApp.handleDetailsInputCapture)
 	tuiApp.packetList = ui.CreatePacketList(func() {
 		tuiApp.SetFocus(tuiApp.details)
 	}, tuiApp.onSelectChange)
@@ -80,7 +81,7 @@ func NewTuiApplication(ctx context.Context, filename, displayFilter string) (*Tu
 		tuiApp.LoadPackets(-1)
 	})
 	// Set the initial filter text provided by the CLI option.
-	tuiApp.filter.SetText(displayFilter)
+	tuiApp.filter.SetDisplayFilter(displayFilter)
 
 	return tuiApp, nil
 }
@@ -201,6 +202,9 @@ func (t *TuiApp) LoadPackets(index int) {
 			if len(t.packets) > 0 {
 				// Restore the selection, adjusted for the window shift.
 				t.packetList.Select(selectedIndex, 0)
+			} else {
+				t.details.Clear()
+				t.packetBytes.Clear()
 			}
 			t.SetFocus(t.packetList)
 			t.isLoading = false
@@ -255,6 +259,24 @@ func (t *TuiApp) SetFocus(p tview.Primitive) *tview.Application {
 		}
 	}
 	return t.Application.SetFocus(p)
+}
+
+// handleDetailsInputCapture handles keys pressed while the packet details pane
+// is focused.
+func (t *TuiApp) handleDetailsInputCapture(event *tcell.EventKey) *tcell.EventKey {
+	if event.Rune() != 'F' {
+		return event
+	}
+
+	filter := t.details.CurrentFilter()
+	if filter == "" {
+		return event
+	}
+
+	t.filter.SetDisplayFilter(filter)
+	t.LoadPackets(-1)
+
+	return nil
 }
 
 // handleInputCapture handles application-wide key presses.

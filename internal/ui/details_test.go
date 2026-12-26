@@ -132,6 +132,31 @@ func TestParseDetailsTreeEmpty(t *testing.T) {
 	assertChildTexts(t, root, nil)
 }
 
+func TestPacketDetailsCurrentFilter(t *testing.T) {
+	t.Parallel()
+
+	details := CreatePacketDetails()
+	if got := details.CurrentFilter(); got != "" {
+		t.Fatalf("CurrentFilter() = %q, want empty before populate", got)
+	}
+
+	details.Populate([]sharkd.FrameTreeNode{
+		{Label: "Frame 1", Filter: "frame.number == 1"},
+	})
+
+	if got, want := details.CurrentFilter(), "frame.number == 1"; got != want {
+		t.Fatalf("CurrentFilter() = %q, want %q", got, want)
+	}
+
+	details.Clear()
+	if got := details.CurrentFilter(); got != "" {
+		t.Fatalf("CurrentFilter() = %q, want empty after clearing", got)
+	}
+	if root := details.GetRoot(); root != nil {
+		t.Fatalf("GetRoot() = %#v, want nil after clearing", root)
+	}
+}
+
 func TestParseDetailsTreeEscapesTags(t *testing.T) {
 	t.Parallel()
 
