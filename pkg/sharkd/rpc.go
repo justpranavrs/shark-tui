@@ -96,6 +96,77 @@ type ByeRequest = Request[ByeParams]
 // ByeResponse represents a bye response returned by sharkd.
 type ByeResponse = Response[ByeResult]
 
+// FrameParams contains the parameters for a frame request.
+type FrameParams struct {
+	// Frame is the number of the frame to request.
+	Frame int `json:"frame"`
+	// Proto requests the protocol tree for the frame.
+	Proto bool `json:"proto,omitempty"`
+}
+
+// FrameTreeNode is a node in a frame's protocol tree.
+type FrameTreeNode struct {
+	// Label is the display text for the node.
+	Label string `json:"l"`
+	// Highlight is the byte range [start, length] in the frame.
+	Highlight []int `json:"h,omitempty"`
+	// Type is the node type, such as "proto".
+	Type string `json:"t,omitempty"`
+	// Filter is the display filter for the node.
+	Filter string `json:"f,omitempty"`
+	// FieldName is the abbreviated field name.
+	FieldName string `json:"fn,omitempty"`
+	// Subtree is the subtree type index.
+	Subtree int `json:"e,omitempty"`
+	// Nodes contains the child nodes.
+	Nodes []FrameTreeNode `json:"n,omitempty"`
+}
+
+// FrameResult contains the result of a frame request.
+type FrameResult struct {
+	// Tree contains the protocol tree nodes for the frame.
+	Tree []FrameTreeNode `json:"tree,omitempty"`
+}
+
+// FrameRequest represents a frame request sent to sharkd.
+type FrameRequest = Request[FrameParams]
+
+// FrameResponse represents a frame response returned by sharkd.
+type FrameResponse = Response[FrameResult]
+
+// Frame contains the packet list information for a single frame.
+type Frame struct {
+	// Columns contains the column values for the frame.
+	Columns []string `json:"c"`
+	// Num is the frame number.
+	Num int `json:"num"`
+	// BG is the background color as a 6-digit hex string.
+	BG string `json:"bg"`
+	// FG is the foreground color as a 6-digit hex string.
+	FG string `json:"fg"`
+}
+
+// FramesParams contains the parameters for a frames request.
+type FramesParams struct {
+	// Filter is the display filter expression for matching frames.
+	Filter string `json:"filter,omitempty"`
+	// Skip is the number of matching frames to skip.
+	Skip int `json:"skip,omitempty"`
+	// Limit is the maximum number of frames to return.
+	Limit int `json:"limit,omitempty"`
+	// Refs is a comma-separated list of sorted time reference frame numbers.
+	Refs string `json:"refs,omitempty"`
+}
+
+// FramesResult contains the result of a frames request.
+type FramesResult []Frame
+
+// FramesRequest represents a frames request sent to sharkd.
+type FramesRequest = Request[FramesParams]
+
+// FramesResponse represents a frames response returned by sharkd.
+type FramesResponse = Response[FramesResult]
+
 // LoadParams contains the parameters for a load request.
 type LoadParams struct {
 	// File is the path and name of the packet trace file to load.
@@ -115,39 +186,6 @@ type LoadRequest = Request[LoadParams]
 
 // LoadResponse represents a load response returned by sharkd.
 type LoadResponse = Response[LoadResult]
-
-// FramesParams contains the parameters for a frames request.
-type FramesParams struct {
-	// Filter is the display filter expression for matching frames.
-	Filter string `json:"filter,omitempty"`
-	// Skip is the number of matching frames to skip.
-	Skip int `json:"skip,omitempty"`
-	// Limit is the maximum number of frames to return.
-	Limit int `json:"limit,omitempty"`
-	// Refs is a comma-separated list of sorted time reference frame numbers.
-	Refs string `json:"refs,omitempty"`
-}
-
-// Frame contains the packet list information for a single frame.
-type Frame struct {
-	// Columns contains the column values for the frame.
-	Columns []string `json:"c"`
-	// Num is the frame number.
-	Num int `json:"num"`
-	// BG is the background color as a 6-digit hex string.
-	BG string `json:"bg"`
-	// FG is the foreground color as a 6-digit hex string.
-	FG string `json:"fg"`
-}
-
-// FramesResult contains the result of a frames request.
-type FramesResult []Frame
-
-// FramesRequest represents a frames request sent to sharkd.
-type FramesRequest = Request[FramesParams]
-
-// FramesResponse represents a frames response returned by sharkd.
-type FramesResponse = Response[FramesResult]
 
 // StatusParams contains the parameters for a status request.
 type StatusParams struct{}

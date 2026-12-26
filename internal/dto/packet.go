@@ -1,5 +1,7 @@
 package dto
 
+import "github.com/justpranavrs/shark-tui/pkg/sharkd"
+
 // PacketInfo holds the summary fields shown in the packet list.
 type PacketInfo struct {
 	Number      string
@@ -15,9 +17,6 @@ type PacketInfo struct {
 // details, and raw bytes dump.
 type Packet struct {
 	Info    PacketInfo
-	Details string
+	Details []sharkd.FrameTreeNode
 	Bytes   string
 }
-
-// Headers holds the table column headers matching PacketInfo's fields.
-var Headers = []string{"No.", "Time", "Source", "Destination", "Protocol", "Length", "Info"}

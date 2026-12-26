@@ -91,7 +91,7 @@ func (t *TuiApp) LoadPackets(displayFilter string) {
 
 		t.QueueUpdateDraw(func() {
 			t.packets = packets
-			t.packetList.Populate(packets)
+			t.packetList.Populate(packets, t.client.Columns())
 			if len(packets) > 0 {
 				// Select the first packet row below the header.
 				t.packetList.Select(1, 0)

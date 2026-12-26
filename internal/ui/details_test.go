@@ -1,8 +1,10 @@
 package ui
 
 import (
+	"reflect"
 	"testing"
 
+	"github.com/justpranavrs/shark-tui/pkg/sharkd"
 	"github.com/rivo/tview"
 )
 
@@ -31,13 +33,27 @@ func assertChildTexts(t *testing.T, node *tview.TreeNode, want []string) {
 func TestParseDetailsTree(t *testing.T) {
 	t.Parallel()
 
-	details := "Frame 1: Packet\n" +
-		"    Parent A\n" +
-		"        Child A1\n" +
-		"        Child A2\n" +
-		"    Parent B\n" +
-		"Next Protocol\n" +
-		"  Indented Two Spaces\n"
+	details := []sharkd.FrameTreeNode{
+		{
+			Label: "Frame 1: Packet",
+			Nodes: []sharkd.FrameTreeNode{
+				{
+					Label: "Parent A",
+					Nodes: []sharkd.FrameTreeNode{
+						{Label: "Child A1"},
+						{Label: "Child A2"},
+					},
+				},
+				{Label: "Parent B"},
+			},
+		},
+		{
+			Label: "Next Protocol",
+			Nodes: []sharkd.FrameTreeNode{
+				{Label: "Indented Two Spaces"},
+			},
+		},
+	}
 
 	root := parseDetailsTree(details)
 
@@ -58,7 +74,7 @@ func TestParseDetailsTree(t *testing.T) {
 	assertChildTexts(t, nextProtocol, []string{"Indented Two Spaces"})
 }
 
-func assertReference(t *testing.T, node, wantParent *tview.TreeNode, wantIndent int) {
+func assertReference(t *testing.T, node, wantParent *tview.TreeNode, want sharkd.FrameTreeNode) {
 	t.Helper()
 
 	ref, ok := node.GetReference().(*detailReference)
@@ -68,47 +84,65 @@ func assertReference(t *testing.T, node, wantParent *tview.TreeNode, wantIndent 
 	if ref.parent != wantParent {
 		t.Fatalf("node %q parent = %v, want %v", node.GetText(), ref.parent, wantParent)
 	}
-	if ref.indent != wantIndent {
-		t.Fatalf("node %q indent = %d, want %d", node.GetText(), ref.indent, wantIndent)
+	if !reflect.DeepEqual(ref.FrameTreeNode, want) {
+		t.Fatalf("node %q frame tree node = %#v, want %#v", node.GetText(), ref.FrameTreeNode, want)
 	}
 }
 
 func TestParseDetailsTreeReferencesParent(t *testing.T) {
 	t.Parallel()
 
-	details := "Frame 1: Packet\n" +
-		"    Parent A\n" +
-		"        Child A1\n" +
-		"    Parent B\n" +
-		"Next Protocol\n"
+	frameNode := sharkd.FrameTreeNode{
+		Label: "Frame 1: Packet",
+		Nodes: []sharkd.FrameTreeNode{
+			{
+				Label: "Parent A",
+				Nodes: []sharkd.FrameTreeNode{
+					{Label: "Child A1"},
+				},
+			},
+			{Label: "Parent B"},
+		},
+	}
+	parentANode := frameNode.Nodes[0]
+	childA1Node := parentANode.Nodes[0]
+	parentBNode := frameNode.Nodes[1]
+	nextProtocolNode := sharkd.FrameTreeNode{Label: "Next Protocol"}
 
-	root := parseDetailsTree(details)
+	root := parseDetailsTree([]sharkd.FrameTreeNode{frameNode, nextProtocolNode})
 
-	assertReference(t, root, nil, -1)
+	assertReference(t, root, nil, sharkd.FrameTreeNode{})
 
 	frame := root.GetChildren()[0]
-	assertReference(t, frame, root, 0)
+	assertReference(t, frame, root, frameNode)
 
 	parentA := frame.GetChildren()[0]
-	assertReference(t, parentA, frame, 4)
-	assertReference(t, parentA.GetChildren()[0], parentA, 8)
-	assertReference(t, frame.GetChildren()[1], frame, 4)
+	assertReference(t, parentA, frame, parentANode)
+	assertReference(t, parentA.GetChildren()[0], parentA, childA1Node)
+	assertReference(t, frame.GetChildren()[1], frame, parentBNode)
 
 	nextProtocol := root.GetChildren()[1]
-	assertReference(t, nextProtocol, root, 0)
+	assertReference(t, nextProtocol, root, nextProtocolNode)
 }
 
 func TestParseDetailsTreeEmpty(t *testing.T) {
 	t.Parallel()
 
-	root := parseDetailsTree("")
+	root := parseDetailsTree(nil)
 	assertChildTexts(t, root, nil)
 }
 
 func TestParseDetailsTreeEscapesTags(t *testing.T) {
 	t.Parallel()
 
-	root := parseDetailsTree("[Timestamps]\n    [Time since: 1]\n")
+	root := parseDetailsTree([]sharkd.FrameTreeNode{
+		{
+			Label: "[Timestamps]",
+			Nodes: []sharkd.FrameTreeNode{
+				{Label: "[Time since: 1]"},
+			},
+		},
+	})
 
 	timestamps := root.GetChildren()[0]
 	if got, want := timestamps.GetText(), "[+] "+tview.Escape("[Timestamps]"); got != want {

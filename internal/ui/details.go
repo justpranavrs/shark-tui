@@ -1,8 +1,7 @@
 package ui
 
 import (
-	"strings"
-
+	"github.com/justpranavrs/shark-tui/pkg/sharkd"
 	"github.com/rivo/tview"
 )
 
@@ -24,8 +23,8 @@ func CreatePacketDetails() *PacketDetails {
 	return details
 }
 
-// Populate fills the packet details pane with the given details text.
-func (pd *PacketDetails) Populate(details string) {
+// Populate fills the packet details pane with the given protocol tree nodes.
+func (pd *PacketDetails) Populate(details []sharkd.FrameTreeNode) {
 	root := parseDetailsTree(details)
 
 	pd.SetRoot(root)
@@ -38,75 +37,47 @@ func (pd *PacketDetails) Populate(details string) {
 	}
 }
 
-// detailFrame tracks an open node and its children while parsing indentation.
-type detailFrame struct {
-	indent   int
-	node     *tview.TreeNode
-	children []*tview.TreeNode
-}
-
-// detailReference stores tree metadata for a detail node.
+// detailReference stores the original frame tree node and its parent UI node.
 type detailReference struct {
+	sharkd.FrameTreeNode
 	parent *tview.TreeNode
-	indent int
 }
 
-// parseDetailsTree builds a tree from indentation-based tshark details text.
-// It uses a monotonic stack of open ancestors whose indentation strictly
-// increases from bottom to top; each new line pops frames whose indentation is
-// greater than or equal to its own before being pushed as the next open frame.
-func parseDetailsTree(details string) *tview.TreeNode {
+// parseDetailsTree builds a tree from sharkd protocol tree nodes.
+func parseDetailsTree(details []sharkd.FrameTreeNode) *tview.TreeNode {
 	root := tview.NewTreeNode("")
-	root.SetReference(&detailReference{indent: -1})
-	stack := []*detailFrame{{indent: -1, node: root}}
+	root.SetReference(&detailReference{})
+	root.SetChildren(processDetailsNodes(details, root))
 
-	// Closing frames append each node to its parent's children in source order,
-	// so the collected children never need to be reversed.
-	closeFrame := func() {
-		frame := stack[len(stack)-1]
-		stack = stack[:len(stack)-1]
-		if len(frame.children) > 0 {
-			frame.node.SetText("[+] " + frame.node.GetText())
-			frame.node.SetExpanded(false)
-		}
-		frame.node.SetChildren(frame.children)
-		parent := stack[len(stack)-1]
-		parent.children = append(parent.children, frame.node)
-	}
+	return root
+}
 
-	for line := range strings.SplitSeq(details, "\n") {
-		if line == "" {
-			continue
+// processDetailsNodes recursively converts sharkd protocol tree nodes into
+// tview nodes, preserving each original node and its parent in the reference.
+func processDetailsNodes(details []sharkd.FrameTreeNode, parent *tview.TreeNode) []*tview.TreeNode {
+	nodes := make([]*tview.TreeNode, 0, len(details))
+	for _, detail := range details {
+		// tview treats [...] as style tags, so escape labels before rendering.
+		label := tview.Escape(detail.Label)
+		if len(detail.Nodes) > 0 {
+			label = "[+] " + label
 		}
 
-		indent := 0
-		for indent < len(line) && line[indent] == ' ' {
-			indent++
-		}
-
-		for len(stack) > 1 && indent <= stack[len(stack)-1].indent {
-			closeFrame()
-		}
-
-		parent := stack[len(stack)-1]
-
-		// tview takes [] as style tags, escaping for the details.
-		node := tview.NewTreeNode(tview.Escape(strings.TrimLeft(line, " ")))
-		node.SetReference(&detailReference{parent: parent.node, indent: indent})
+		node := tview.NewTreeNode(label)
+		node.SetReference(&detailReference{
+			FrameTreeNode: detail,
+			parent:        parent,
+		})
 		node.SetSelectedFunc(func() {
 			node.SetExpanded(!node.IsExpanded())
 		})
+		if len(detail.Nodes) > 0 {
+			node.SetExpanded(false)
+			node.SetChildren(processDetailsNodes(detail.Nodes, node))
+		}
 
-		stack = append(stack, &detailFrame{
-			indent: indent,
-			node:   node,
-		})
+		nodes = append(nodes, node)
 	}
 
-	for len(stack) > 1 {
-		closeFrame()
-	}
-	root.SetChildren(stack[0].children)
-
-	return root
+	return nodes
 }

@@ -97,37 +97,6 @@ func NewSharkdClient() (*SharkdClient, error) {
 	}, nil
 }
 
-// send writes a JSON-RPC request to sharkd and decodes the response into
-// response, checking that the response matches the request ID.
-func (c *SharkdClient) send[R any](method Method, params any, response *Response[R]) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
-	if c.stdin == nil || c.stdout == nil {
-		return errors.New("sharkd client is not running")
-	}
-
-	c.lastID++
-	request := Request[any]{
-		JSONRPC: c.jsonRPCVersion,
-		ID:      c.lastID,
-		Method:  method,
-		Params:  params,
-	}
-
-	if err := json.NewEncoder(c.stdin).Encode(request); err != nil {
-		return fmt.Errorf("encode request: %w", err)
-	}
-	if err := json.NewDecoder(c.stdout).Decode(response); err != nil {
-		return fmt.Errorf("decode response: %w", err)
-	}
-	if response.ID != request.ID {
-		return fmt.Errorf("response id %d does not match request id %d", response.ID, request.ID)
-	}
-
-	return nil
-}
-
 // Bye asks sharkd to end the session.
 func (c *SharkdClient) Bye() (*ByeResponse, error) {
 	response := new(ByeResponse)
@@ -168,14 +137,27 @@ func (c *SharkdClient) Close() error {
 	return nil
 }
 
+// Columns returns the packet list column headers.
+func (c *SharkdClient) Columns() []string {
+	return c.metadata.Columns
+}
+
 // Filename returns the path of the loaded capture file.
 func (c *SharkdClient) Filename() string {
 	return c.metadata.Filename
 }
 
-// Columns returns the packet list column headers.
-func (c *SharkdClient) Columns() []string {
-	return c.metadata.Columns
+// Frame gets protocol tree information for a frame.
+func (c *SharkdClient) Frame(params FrameParams) (*FrameResponse, error) {
+	response := new(FrameResponse)
+	if err := c.send(MethodFrame, params, response); err != nil {
+		return nil, err
+	}
+	if response.Error != nil {
+		return response, response.Error
+	}
+
+	return response, nil
 }
 
 // Frames gets packet list information for matching frames.
@@ -187,21 +169,6 @@ func (c *SharkdClient) Frames(params FramesParams) (*FramesResponse, error) {
 	if response.Error != nil {
 		return response, response.Error
 	}
-
-	return response, nil
-}
-
-// Status gets basic information about the loaded file.
-func (c *SharkdClient) Status() (*StatusResponse, error) {
-	response := new(StatusResponse)
-	if err := c.send(MethodStatus, StatusParams{}, response); err != nil {
-		return nil, err
-	}
-	if response.Error != nil {
-		return response, response.Error
-	}
-
-	c.metadata.Columns = response.Result.Columns
 
 	return response, nil
 }
@@ -222,4 +189,50 @@ func (c *SharkdClient) Load(filename string) (*LoadResponse, error) {
 	c.metadata.Filename = filename
 
 	return response, nil
+}
+
+// Status gets basic information about the loaded file.
+func (c *SharkdClient) Status() (*StatusResponse, error) {
+	response := new(StatusResponse)
+	if err := c.send(MethodStatus, StatusParams{}, response); err != nil {
+		return nil, err
+	}
+	if response.Error != nil {
+		return response, response.Error
+	}
+
+	c.metadata.Columns = response.Result.Columns
+
+	return response, nil
+}
+
+// send writes a JSON-RPC request to sharkd and decodes the response into
+// response, checking that the response matches the request ID.
+func (c *SharkdClient) send[R any](method Method, params any, response *Response[R]) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.stdin == nil || c.stdout == nil {
+		return errors.New("sharkd client is not running")
+	}
+
+	c.lastID++
+	request := Request[any]{
+		JSONRPC: c.jsonRPCVersion,
+		ID:      c.lastID,
+		Method:  method,
+		Params:  params,
+	}
+
+	if err := json.NewEncoder(c.stdin).Encode(request); err != nil {
+		return fmt.Errorf("encode request: %w", err)
+	}
+	if err := json.NewDecoder(c.stdout).Decode(response); err != nil {
+		return fmt.Errorf("decode response: %w", err)
+	}
+	if response.ID != request.ID {
+		return fmt.Errorf("response id %d does not match request id %d", response.ID, request.ID)
+	}
+
+	return nil
 }
