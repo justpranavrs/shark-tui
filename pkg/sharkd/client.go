@@ -33,8 +33,6 @@ type SharkdClient struct {
 	stdin io.WriteCloser
 	// stdout is the process's standard output pipe.
 	stdout io.ReadCloser
-	// stderr is the process's standard error pipe.
-	stderr io.ReadCloser
 	// jsonRPCVersion is the JSON-RPC protocol version sent with requests.
 	jsonRPCVersion string
 	// lastID is the identifier of the most recently sent request.
@@ -72,7 +70,8 @@ func NewSharkdClient() (*SharkdClient, error) {
 
 	// sharkd writes its greeting to stderr. Read one buffered line to confirm
 	// the process started before sending any JSON-RPC requests.
-	greeting, err := bufio.NewReader(stderr).ReadString('\n')
+	stderrReader := bufio.NewReader(stderr)
+	greeting, err := stderrReader.ReadString('\n')
 	if err != nil {
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait()
@@ -84,19 +83,23 @@ func NewSharkdClient() (*SharkdClient, error) {
 		return nil, fmt.Errorf("unexpected sharkd greeting: %q", greeting)
 	}
 
+	// TODO: Forward sharkd stderr to a logger instead of discarding it.
+	go func() {
+		_, _ = io.Copy(io.Discard, stderrReader)
+	}()
+
 	return &SharkdClient{
 		cmd:            cmd,
 		stdin:          stdin,
 		stdout:         stdout,
-		stderr:         stderr,
 		jsonRPCVersion: "2.0",
 		lastID:         0,
 	}, nil
 }
 
 // send writes a JSON-RPC request to sharkd and decodes the response into
-// response, which must be a pointer to a Response.
-func (c *SharkdClient) send(method Method, params any, response any) error {
+// response, checking that the response matches the request ID.
+func (c *SharkdClient) send[R any](method Method, params any, response *Response[R]) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
@@ -117,6 +120,9 @@ func (c *SharkdClient) send(method Method, params any, response any) error {
 	}
 	if err := json.NewDecoder(c.stdout).Decode(response); err != nil {
 		return fmt.Errorf("decode response: %w", err)
+	}
+	if response.ID != request.ID {
+		return fmt.Errorf("response id %d does not match request id %d", response.ID, request.ID)
 	}
 
 	return nil

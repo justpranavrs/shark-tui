@@ -56,6 +56,7 @@ func (pl *PacketList) handleInputCapture(event *tcell.EventKey) *tcell.EventKey 
 
 // Populate fills the packet list with the packets to display.
 func (pl *PacketList) Populate(packets []dto.Packet) {
+	pl.Clear() // clear the packet list before populating
 	for column, header := range dto.Headers {
 		pl.SetCell(0, column, tview.NewTableCell(header).SetSelectable(false).SetExpansion(1))
 	}

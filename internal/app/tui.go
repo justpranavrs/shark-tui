@@ -143,6 +143,9 @@ func (t *TuiApp) Run() error {
 // All key events will be directed down hierarchy if not caught by the above parent primitives.
 func (t *TuiApp) SetFocus(p tview.Primitive) *tview.Application {
 	focus := t.GetFocus()
+	if p == focus {
+		return t.Application
+	}
 	if config.ExpandFocusedSidePanel {
 		if p != t.filter {
 			t.root.ResizeItem(p, 0, config.ExpandSidePanelWeight)

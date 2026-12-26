@@ -23,7 +23,7 @@ go install ./cmd/shark
 Build:
 
 ```bash
-go build -o shark ./cmd
+go build -o shark ./cmd/shark
 ```
 
 ## CLI

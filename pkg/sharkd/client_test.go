@@ -50,7 +50,7 @@ func TestNewSharkdClient(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewSharkdClient() error = %v", err)
 	}
-	if client.cmd == nil || client.stdin == nil || client.stdout == nil || client.stderr == nil {
+	if client.cmd == nil || client.stdin == nil || client.stdout == nil {
 		t.Fatalf("NewSharkdClient() = %#v, want initialized client", client)
 	}
 	if client.jsonRPCVersion != "2.0" {
@@ -65,6 +65,28 @@ func TestNewSharkdClient(t *testing.T) {
 	}
 	if err := client.cmd.Wait(); err != nil {
 		t.Fatalf("wait for sharkd: %v", err)
+	}
+}
+
+// TestNewSharkdClientDrainsStderr checks that large stderr output does not block sharkd.
+func TestNewSharkdClientDrainsStderr(t *testing.T) {
+	writeFakeSharkd(t, `
+		echo 'Hello in child.' >&2
+		i=0
+		while [ "$i" -lt 5000 ]; do
+			echo 'sharkd diagnostic line' >&2
+			i=$((i + 1))
+		done
+		read -r _
+		echo '{"jsonrpc":"2.0","id":1,"result":{"status":"OK"}}'
+	`)
+
+	client, err := NewSharkdClient()
+	if err != nil {
+		t.Fatalf("NewSharkdClient() error = %v", err)
+	}
+	if err := client.Close(); err != nil {
+		t.Fatalf("Close() error = %v", err)
 	}
 }
 
@@ -297,6 +319,28 @@ func TestLoadRPCError(t *testing.T) {
 
 	if _, ok := errors.AsType[*Error](err); !ok {
 		t.Fatalf("Load() error = %T, want *Error", err)
+	}
+}
+
+// TestSendResponseIDMismatch checks that a mismatched response ID returns an error.
+func TestSendResponseIDMismatch(t *testing.T) {
+	t.Parallel()
+
+	client := &SharkdClient{
+		stdin:          bufferWriteCloser{Buffer: &bytes.Buffer{}},
+		stdout:         io.NopCloser(strings.NewReader(`{"jsonrpc":"2.0","id":2,"result":{"status":"OK"}}`)),
+		jsonRPCVersion: "2.0",
+	}
+
+	response, err := client.Load("test.pcap")
+	if err == nil {
+		t.Fatal("Load() error = nil, want response ID mismatch error")
+	}
+	if response != nil {
+		t.Fatalf("Load() response = %#v, want nil", response)
+	}
+	if client.Filename() != "" {
+		t.Fatalf("client.Filename() = %q, want empty", client.Filename())
 	}
 }
 
