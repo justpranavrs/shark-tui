@@ -50,6 +50,7 @@ This project is a TUI version of wireshark, written in `Go`, which uses `sharkd`
 - `cmd/` contains the command line tool and entrypoint of the application
 - `internal/` contains the code private to this project. Below are the subdirectories.
   - `app/` contains the `TuiApp` struct which is the root of the entire application.
+  - `backend/` contains the backend code of the application which combines `sharkd` and `dumpcap` calls.
   - `cli/` containss the cli options and when it hands over to the application.
   - `config/` holds the configuration of the application which can be changed by the users.
   - `dto/` contains the objects and structs defined for the entire repository.

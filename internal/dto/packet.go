@@ -6,9 +6,10 @@ import "github.com/justpranavrs/shark-tui/pkg/sharkd"
 type PacketInfo = []string
 
 // Packet holds all parsed data for one packet: its column values, verbose
-// details, and raw bytes dump.
+// details, raw bytes dump, and followable streams.
 type Packet struct {
-	Info    PacketInfo
-	Details []sharkd.FrameTreeNode
-	Bytes   []byte
+	Info      PacketInfo
+	Details   []sharkd.FrameTreeNode
+	Bytes     []byte
+	Followers []sharkd.Follower
 }

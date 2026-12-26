@@ -15,7 +15,7 @@ func newTestTuiApp() *TuiApp {
 	tuiApp.root = tview.NewFlex()
 	tuiApp.filter = ui.CreateFilterInput(nil)
 	tuiApp.packetList = ui.CreatePacketList(nil, nil)
-	tuiApp.details = ui.CreatePacketDetails()
+	tuiApp.details = ui.CreatePacketDetails(nil)
 	tuiApp.packetBytes = ui.CreatePacketBytes()
 	tuiApp.root.SetDirection(tview.FlexRow).
 		AddItem(tuiApp.filter, 3, 0, false).

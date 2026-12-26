@@ -46,6 +46,7 @@ func ReadPackets(ctx context.Context, client *sharkd.SharkdClient, displayFilter
 	for i, frameResponse := range frameResponses {
 		packets[i].Details = frameResponse.Result.Tree
 		packets[i].Bytes = frameResponse.Result.Bytes
+		packets[i].Followers = frameResponse.Result.Followers
 	}
 
 	return packets, nil

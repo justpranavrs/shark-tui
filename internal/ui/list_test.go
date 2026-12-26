@@ -3,6 +3,7 @@ package ui
 import (
 	"testing"
 
+	"github.com/gdamore/tcell/v2"
 	"github.com/justpranavrs/shark-tui/internal/dto"
 )
 
@@ -90,5 +91,27 @@ func TestPacketListPopulate(t *testing.T) {
 	}
 	if got, want := list.content.GetCell(1, 1).Text, "first"; got != want {
 		t.Fatalf("GetCell(1, 1).Text = %q, want %q", got, want)
+	}
+}
+
+// TestPacketListInputCapture checks that CreatePacketList installs the given input capture callback.
+func TestPacketListInputCapture(t *testing.T) {
+	t.Parallel()
+
+	event := tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone)
+	capture := func(got *tcell.EventKey) *tcell.EventKey {
+		if got != event {
+			t.Fatal("input capture received an unexpected event")
+		}
+		return got
+	}
+	list := CreatePacketList(capture, nil)
+
+	installed := list.GetInputCapture()
+	if installed == nil {
+		t.Fatal("GetInputCapture() = nil, want installed callback")
+	}
+	if got := installed(event); got != event {
+		t.Fatal("input capture did not return the original event")
 	}
 }

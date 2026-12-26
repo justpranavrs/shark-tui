@@ -7,14 +7,13 @@ import (
 )
 
 // PacketList is the widget for the packet list pane, which displays all
-// packets in the capture, calls onSelectChange when the selected packet
-// changes, and calls onEnter when Enter is pressed.
+// packets in the capture and calls onSelectChange when the selected packet
+// changes.
 type PacketList struct {
 	*tview.Table
 	content *PacketListContent
 
 	onSelectChange func(index int)
-	onEnter        func()
 }
 
 // PacketListContent implements tview.TableContent for the packet list table.
@@ -93,7 +92,7 @@ func packetValues(packet dto.PacketInfo, columnCount int) []string {
 
 // CreatePacketList returns a new packet list pane displaying all packets in the
 // capture.
-func CreatePacketList(onEnter func(), onSelectChange func(index int)) *PacketList {
+func CreatePacketList(onInputCapture func(event *tcell.EventKey) *tcell.EventKey, onSelectChange func(index int)) *PacketList {
 	content := &PacketListContent{}
 	list := &PacketList{
 		Table: tview.NewTable().
@@ -102,14 +101,13 @@ func CreatePacketList(onEnter func(), onSelectChange func(index int)) *PacketLis
 			SetContent(content),
 		content:        content,
 		onSelectChange: onSelectChange,
-		onEnter:        onEnter,
 	}
 	list.SetBorder(true)
 	list.SetTitle("Packet List")
 	list.SetTitleAlign(tview.AlignLeft)
 	// Keep the header row pinned at the top while the packet rows scroll.
 	list.SetFixed(1, 1)
-	list.SetInputCapture(list.handleInputCapture)
+	list.SetInputCapture(onInputCapture)
 	list.SetSelectionChangedFunc(func(row, _ int) {
 		// Row 0 is the header, so packet rows start at 1.
 		if row <= 0 || list.onSelectChange == nil {
@@ -119,19 +117,6 @@ func CreatePacketList(onEnter func(), onSelectChange func(index int)) *PacketLis
 	})
 
 	return list
-}
-
-// handleInputCapture handles keys pressed while the packet list is focused.
-func (pl *PacketList) handleInputCapture(event *tcell.EventKey) *tcell.EventKey {
-	switch event.Key() {
-	case tcell.KeyEnter:
-		if pl.onEnter != nil {
-			pl.onEnter()
-		}
-		return nil
-	default:
-		return event
-	}
 }
 
 // Populate fills the packet list with the packets to display using the given

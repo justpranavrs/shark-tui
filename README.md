@@ -42,7 +42,9 @@ Flags:
   -Y, --display-filter      packet displaY filter as in wireshark display filter syntax
 ```
 
-## Global Shortcuts
+## Keybinds
+
+### Global
 
 When the filter input is not focused:
 
@@ -52,14 +54,29 @@ When the filter input is not focused:
 - `2` — focus the packet details pane
 - `3` — focus the packet bytes pane
 
+### Filter Input
+
 While the filter input is focused:
 
 - `Enter` — apply the display filter and focus the packet list
 
-## Navigation
+### Navigation
 
 - `Tab` — move focus to the next pane
 - `Shift+Tab` — move focus to the previous pane
+
+### Packet List
+
+When the packet list pane is focused:
+
+- `S` — open the follower stream picker for the selected packet and apply the chosen stream filter
+
+### Packet Details
+
+When the packet details pane is focused:
+
+- `F` — apply the selected detail field as the display filter and reload packets
+- `P` — open the prepare filter menu for the selected detail field and put the resulting filter in the filter input without applying it
 
 ## License
 

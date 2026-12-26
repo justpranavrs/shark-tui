@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"github.com/gdamore/tcell/v2"
 	"github.com/justpranavrs/shark-tui/pkg/sharkd"
 	"github.com/rivo/tview"
 )
@@ -11,7 +12,7 @@ type PacketDetails struct {
 }
 
 // CreatePacketDetails returns a new packet details pane.
-func CreatePacketDetails() *PacketDetails {
+func CreatePacketDetails(onInputCapture func(event *tcell.EventKey) *tcell.EventKey) *PacketDetails {
 	details := &PacketDetails{
 		TreeView: tview.NewTreeView(),
 	}
@@ -19,6 +20,7 @@ func CreatePacketDetails() *PacketDetails {
 	details.SetTitle("Packet Details")
 	details.SetTitleAlign(tview.AlignLeft)
 	details.SetGraphics(false)
+	details.SetInputCapture(onInputCapture)
 
 	return details
 }
