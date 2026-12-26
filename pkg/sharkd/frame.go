@@ -20,21 +20,22 @@ func (c *SharkdClient) Frame(params FrameParams) (*FrameResponse, error) {
 }
 
 // FrameBatch gets protocol tree information for multiple frames in one batch.
-func (c *SharkdClient) FrameBatch(params []FrameParams) ([]*FrameResponse, error) {
+func (c *SharkdClient) FrameBatch(params FrameBatchParams) ([]*FrameResponse, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
 	if c.stdin == nil || c.stdout == nil {
 		return nil, errors.New("sharkd client is not running")
 	}
-	if len(params) == 0 {
+	frameCount := len(params.Frames)
+	if frameCount == 0 {
 		return []*FrameResponse{}, nil
 	}
 
 	stdin := c.stdin
 	startID := c.lastID + 1
-	c.lastID += len(params)
-	responses := make([]*FrameResponse, len(params))
+	c.lastID += frameCount
+	responses := make([]*FrameResponse, frameCount)
 
 	var (
 		wg       sync.WaitGroup
@@ -46,12 +47,16 @@ func (c *SharkdClient) FrameBatch(params []FrameParams) ([]*FrameResponse, error
 	go func() {
 		defer wg.Done()
 
-		for i, param := range params {
+		for i := range frameCount {
 			request := FrameRequest{
 				JSONRPC: c.jsonRPCVersion,
 				ID:      startID + i,
 				Method:  MethodFrame,
-				Params:  param,
+				Params: FrameParams{
+					Frame: params.Frames[i],
+					Proto: params.Proto,
+					Bytes: params.Bytes,
+				},
 			}
 			if err := stdin.Encode(request); err != nil {
 				writeErr = fmt.Errorf("encode request: %w", err)
@@ -63,7 +68,7 @@ func (c *SharkdClient) FrameBatch(params []FrameParams) ([]*FrameResponse, error
 	go func() {
 		defer wg.Done()
 
-		for range params {
+		for range frameCount {
 			response := new(FrameResponse)
 			if err := c.stdout.Decode(response); err != nil {
 				readErr = fmt.Errorf("decode response: %w", err)
@@ -72,8 +77,8 @@ func (c *SharkdClient) FrameBatch(params []FrameParams) ([]*FrameResponse, error
 			}
 
 			offset := response.ID - startID
-			if offset < 0 || offset >= len(params) {
-				readErr = fmt.Errorf("response id %d does not match request id range %d..%d", response.ID, startID, startID+len(params)-1)
+			if offset < 0 || offset >= frameCount {
+				readErr = fmt.Errorf("response id %d does not match request id range %d..%d", response.ID, startID, startID+frameCount-1)
 				_ = stdin.Close()
 				return
 			}
@@ -112,6 +117,16 @@ type FrameParams struct {
 	Proto bool `json:"proto,omitempty"`
 	// Bytes requests the raw packet bytes for the frame.
 	Bytes bool `json:"bytes,omitempty"`
+}
+
+// FrameBatchParams contains the parameters for a frame batch request.
+type FrameBatchParams struct {
+	// Frames lists the frame numbers to request.
+	Frames []int
+	// Proto requests the protocol tree for each frame.
+	Proto bool
+	// Bytes requests the raw packet bytes for each frame.
+	Bytes bool
 }
 
 // FrameTreeNode is a node in a frame's protocol tree.

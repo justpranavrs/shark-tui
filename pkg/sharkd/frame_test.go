@@ -108,7 +108,7 @@ func TestFrame(t *testing.T) {
 	}
 }
 
-// TestFrameBatch checks that FrameBatch streams requests and matches responses by ID.
+// TestFrameBatch checks that FrameBatch streams requests for the given frames and matches responses by ID.
 func TestFrameBatch(t *testing.T) {
 	t.Parallel()
 
@@ -116,10 +116,10 @@ func TestFrameBatch(t *testing.T) {
 	client := newTestClient(&requestBuf, `
 			{
 				"jsonrpc": "2.0",
-				"id": 2,
+				"id": 3,
 				"result": {
 					"tree": [
-						{"l": "Frame 7"}
+						{"l": "Frame 6"}
 					]
 				}
 			}
@@ -132,27 +132,36 @@ func TestFrameBatch(t *testing.T) {
 					]
 				}
 			}
+			{
+				"jsonrpc": "2.0",
+				"id": 2,
+				"result": {
+					"tree": [
+						{"l": "Frame 5"}
+					]
+				}
+			}
 		`)
 
-	responses, err := client.FrameBatch([]FrameParams{
-		{Frame: 4, Proto: true},
-		{Frame: 7, Proto: true},
+	responses, err := client.FrameBatch(FrameBatchParams{
+		Frames: []int{4, 5, 6},
+		Proto:  true,
+		Bytes:  true,
 	})
 	if err != nil {
 		t.Fatalf("FrameBatch() error = %v", err)
 	}
-	if len(responses) != 2 {
-		t.Fatalf("FrameBatch() response count = %d, want 2", len(responses))
+	if len(responses) != 3 {
+		t.Fatalf("FrameBatch() response count = %d, want 3", len(responses))
 	}
-	if got, want := responses[0].Result.Tree[0].Label, "Frame 4"; got != want {
-		t.Fatalf("FrameBatch() first label = %q, want %q", got, want)
-	}
-	if got, want := responses[1].Result.Tree[0].Label, "Frame 7"; got != want {
-		t.Fatalf("FrameBatch() second label = %q, want %q", got, want)
+	for i, want := range []string{"Frame 4", "Frame 5", "Frame 6"} {
+		if got := responses[i].Result.Tree[0].Label; got != want {
+			t.Fatalf("FrameBatch() response %d label = %q, want %q", i, got, want)
+		}
 	}
 
 	decoder := json.NewDecoder(bytes.NewReader(requestBuf.Bytes()))
-	for i, wantFrame := range []int{4, 7} {
+	for i, wantFrame := range []int{4, 5, 6} {
 		var request FrameRequest
 		if err := decoder.Decode(&request); err != nil {
 			t.Fatalf("decode request %d: %v", i, err)
@@ -163,9 +172,28 @@ func TestFrameBatch(t *testing.T) {
 		if request.Method != MethodFrame {
 			t.Fatalf("request %d method = %q, want %q", i, request.Method, MethodFrame)
 		}
-		if request.Params.Frame != wantFrame || !request.Params.Proto {
-			t.Fatalf("request %d params = %#v, want frame %d and proto true", i, request.Params, wantFrame)
+		if request.Params.Frame != wantFrame || !request.Params.Proto || !request.Params.Bytes {
+			t.Fatalf("request %d params = %#v, want frame %d, proto true, and bytes true", i, request.Params, wantFrame)
 		}
+	}
+}
+
+// TestFrameBatchEmptyFrames checks that an empty frame list sends no requests.
+func TestFrameBatchEmptyFrames(t *testing.T) {
+	t.Parallel()
+
+	var requestBuf bytes.Buffer
+	client := newTestClient(&requestBuf, "")
+
+	responses, err := client.FrameBatch(FrameBatchParams{Frames: []int{}})
+	if err != nil {
+		t.Fatalf("FrameBatch() error = %v", err)
+	}
+	if len(responses) != 0 {
+		t.Fatalf("FrameBatch() response count = %d, want 0", len(responses))
+	}
+	if requestBuf.Len() != 0 {
+		t.Fatalf("FrameBatch() wrote %d request bytes, want 0", requestBuf.Len())
 	}
 }
 
@@ -187,15 +215,15 @@ func TestFrameBatchRPCError(t *testing.T) {
 				"id": 2,
 				"result": {
 					"tree": [
-						{"l": "Frame 7"}
+						{"l": "Frame 5"}
 					]
 				}
 			}
 		`)
 
-	responses, err := client.FrameBatch([]FrameParams{
-		{Frame: 4, Proto: true},
-		{Frame: 7, Proto: true},
+	responses, err := client.FrameBatch(FrameBatchParams{
+		Frames: []int{4, 5},
+		Proto:  true,
 	})
 	if err == nil {
 		t.Fatal("FrameBatch() error = nil, want error")
