@@ -7,8 +7,7 @@ import (
 
 	"github.com/justpranavrs/shark-tui/internal/app"
 	"github.com/justpranavrs/shark-tui/internal/cli"
-	"github.com/justpranavrs/shark-tui/internal/config"
-	"github.com/justpranavrs/shark-tui/internal/tshark"
+	"github.com/justpranavrs/shark-tui/internal/dumpcap"
 )
 
 // main is the entrypoint of shark. It parses CLI flags and either prints
@@ -33,10 +32,7 @@ func main() {
 		cli.PrintVersion(os.Stdout)
 		return
 	case options.ListInterfaces:
-		if !config.EnableTshark {
-			exit(fmt.Errorf("list-interfaces is disabled because tshark is not enabled"))
-		}
-		output, err := tshark.ListInterfaces(ctx)
+		output, err := dumpcap.ListInterfaces(ctx)
 		if err != nil {
 			exit(err)
 		}

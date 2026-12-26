@@ -49,7 +49,7 @@ func flagDefinitions(options *Options) []flagDef {
 		},
 		{
 			names:       []string{"D", "list-interfaces"},
-			description: "show the list of all interfaces (if tshark is enabled)",
+			description: "show the list of all interfaces",
 			boolTarget:  &options.ListInterfaces,
 		},
 		{
