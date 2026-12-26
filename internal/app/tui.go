@@ -14,7 +14,7 @@ import (
 )
 
 // TuiApp is the root of the application. It owns the application context, the
-// UI widgets, the error channel for background work, and the sharkd client.
+// UI widgets, and the sharkd client.
 type TuiApp struct {
 	*tview.Application
 
@@ -22,13 +22,13 @@ type TuiApp struct {
 
 	// UI widgets of the application
 	root        *tview.Flex
+	pages       *tview.Pages
 	filter      *ui.FilterInput
 	packetList  *ui.PacketList
 	details     *ui.PacketDetails
 	packetBytes *ui.PacketBytes
 
 	packets []dto.Packet
-	errCh   chan error
 	client  *sharkd.SharkdClient
 }
 
@@ -54,7 +54,6 @@ func NewTuiApplication(ctx context.Context, filename string) (*TuiApp, error) {
 	tuiApp := &TuiApp{
 		Application: tview.NewApplication(),
 		ctx:         ctx,
-		errCh:       make(chan error, 1),
 		client:      client,
 	}
 
@@ -85,9 +84,8 @@ func (t *TuiApp) LoadPackets(displayFilter string) {
 
 	backend.ReadPacketsAsync(t.ctx, t.client, displayFilter, func(packets []dto.Packet, err error) {
 		if err != nil {
-			t.errCh <- err
 			t.QueueUpdateDraw(func() {
-				t.Stop()
+				t.showErrorModal(err)
 			})
 			return
 		}
@@ -104,7 +102,7 @@ func (t *TuiApp) LoadPackets(displayFilter string) {
 }
 
 // Run wires the root layout and global input capture, then runs the event
-// loop and returns any backend error collected while it was running.
+// loop.
 func (t *TuiApp) Run() error {
 	defer func() {
 		_ = t.client.Close()
@@ -126,20 +124,12 @@ func (t *TuiApp) Run() error {
 	}
 
 	// Set the root layout as fullscreen and register global shortcuts.
-	t.SetRoot(t.root, true)
+	t.pages = tview.NewPages().AddPage("main", t.root, true, true)
+	t.SetRoot(t.pages, true)
 	t.SetInputCapture(t.handleInputCapture)
 
 	// Run the application.
-	if err := t.Application.Run(); err != nil {
-		return err
-	}
-
-	select {
-	case err := <-t.errCh:
-		return err
-	default:
-		return nil
-	}
+	return t.Application.Run()
 }
 
 // SetFocus gives the focus to a new primitive.
@@ -162,6 +152,11 @@ func (t *TuiApp) SetFocus(p tview.Primitive) *tview.Application {
 
 // handleInputCapture handles application-wide key presses.
 func (t *TuiApp) handleInputCapture(event *tcell.EventKey) *tcell.EventKey {
+	// Let the error modal handle all keys while it is visible.
+	if t.pages != nil && t.pages.HasPage("error") {
+		return event
+	}
+
 	switch event.Key() {
 	case tcell.KeyTab:
 		switch t.GetFocus() {
@@ -215,6 +210,20 @@ func (t *TuiApp) handleInputCapture(event *tcell.EventKey) *tcell.EventKey {
 	}
 
 	return nil
+}
+
+// showErrorModal displays err in a modal dialog over the main layout.
+func (t *TuiApp) showErrorModal(err error) {
+	previousFocus := t.GetFocus()
+	modal := tview.NewModal().
+		SetText(fmt.Sprintf("Error: %v", err)).
+		AddButtons([]string{"OK"}).
+		SetDoneFunc(func(int, string) {
+			t.pages.RemovePage("error")
+			t.Application.SetFocus(previousFocus)
+		})
+
+	t.pages.AddPage("error", modal, true, true)
 }
 
 // onSelectChange updates the packet details and bytes panes for the selected
