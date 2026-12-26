@@ -66,8 +66,9 @@ func (pb *PacketBytes) Highlight(span []int) {
 	pb.textView.ScrollToHighlight()
 }
 
-// formatBytes formats raw bytes as rows of up to 16 space-separated hex bytes,
-// each prefixed by a four-digit hex offset and wrapped in a numbered region.
+// formatBytes formats raw bytes as rows of up to 16 space-separated hex bytes
+// followed by their printable ASCII characters, each prefixed by a four-digit
+// hex offset and wrapped in a numbered region.
 func formatBytes(data []byte) string {
 	if len(data) == 0 {
 		return ""
@@ -80,8 +81,24 @@ func formatBytes(data []byte) string {
 		for i, value := range row {
 			fmt.Fprintf(&builder, "[\"%d\"]%02x[\"\"] ", offset+i, value)
 		}
+		for range 16 - len(row) {
+			builder.WriteString("   ")
+		}
+		builder.WriteString("  ")
+		for i, value := range row {
+			fmt.Fprintf(&builder, "[\"%d\"]%c[\"\"]", offset+i, printableASCII(value))
+		}
 		builder.WriteByte('\n')
 	}
 
 	return builder.String()
+}
+
+// printableASCII returns value if it is printable ASCII, otherwise a dot.
+func printableASCII(value byte) byte {
+	if value >= 0x20 && value <= 0x7e {
+		return value
+	}
+
+	return '.'
 }
