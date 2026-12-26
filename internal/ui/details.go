@@ -23,6 +23,16 @@ func CreatePacketDetails() *PacketDetails {
 	return details
 }
 
+// HighlightForNode returns the byte highlight range stored on the given tree
+// node, or nil if the node has no detail reference.
+func (pd *PacketDetails) HighlightForNode(node *tview.TreeNode) []int {
+	ref, ok := node.GetReference().(*detailReference)
+	if !ok {
+		return nil
+	}
+	return ref.Highlight
+}
+
 // Populate fills the packet details pane with the given protocol tree nodes.
 func (pd *PacketDetails) Populate(details []sharkd.FrameTreeNode) {
 	root := parseDetailsTree(details)

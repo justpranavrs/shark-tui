@@ -97,22 +97,6 @@ func NewSharkdClient() (*SharkdClient, error) {
 	}, nil
 }
 
-// Bye asks sharkd to end the session.
-func (c *SharkdClient) Bye() (*ByeResponse, error) {
-	response := new(ByeResponse)
-	if err := c.send(MethodBye, ByeParams{}, response); err != nil {
-		return nil, err
-	}
-	if response.Error != nil {
-		return response, response.Error
-	}
-	if response.Result.Status != "OK" {
-		return response, fmt.Errorf("bye: %s", response.Result.Status)
-	}
-
-	return response, nil
-}
-
 // Close ends the sharkd session gracefully with bye, falling back to killing
 // the process if that fails.
 func (c *SharkdClient) Close() error {
@@ -145,65 +129,6 @@ func (c *SharkdClient) Columns() []string {
 // Filename returns the path of the loaded capture file.
 func (c *SharkdClient) Filename() string {
 	return c.metadata.Filename
-}
-
-// Frame gets protocol tree information for a frame.
-func (c *SharkdClient) Frame(params FrameParams) (*FrameResponse, error) {
-	response := new(FrameResponse)
-	if err := c.send(MethodFrame, params, response); err != nil {
-		return nil, err
-	}
-	if response.Error != nil {
-		return response, response.Error
-	}
-
-	return response, nil
-}
-
-// Frames gets packet list information for matching frames.
-func (c *SharkdClient) Frames(params FramesParams) (*FramesResponse, error) {
-	response := new(FramesResponse)
-	if err := c.send(MethodFrames, params, response); err != nil {
-		return nil, err
-	}
-	if response.Error != nil {
-		return response, response.Error
-	}
-
-	return response, nil
-}
-
-// Load loads the packet trace file at filename into sharkd.
-func (c *SharkdClient) Load(filename string) (*LoadResponse, error) {
-	response := new(LoadResponse)
-	if err := c.send(MethodLoad, LoadParams{File: filename}, response); err != nil {
-		return nil, err
-	}
-	if response.Error != nil {
-		return response, response.Error
-	}
-	if response.Result.Status != "OK" {
-		return response, fmt.Errorf("load file: %s", response.Result.Status)
-	}
-
-	c.metadata.Filename = filename
-
-	return response, nil
-}
-
-// Status gets basic information about the loaded file.
-func (c *SharkdClient) Status() (*StatusResponse, error) {
-	response := new(StatusResponse)
-	if err := c.send(MethodStatus, StatusParams{}, response); err != nil {
-		return nil, err
-	}
-	if response.Error != nil {
-		return response, response.Error
-	}
-
-	c.metadata.Columns = response.Result.Columns
-
-	return response, nil
 }
 
 // send writes a JSON-RPC request to sharkd and decodes the response into

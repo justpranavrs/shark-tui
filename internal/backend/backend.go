@@ -20,15 +20,19 @@ func ReadPackets(ctx context.Context, client *sharkd.SharkdClient, displayFilter
 	}
 
 	packets := make([]dto.Packet, len(response.Result))
-	// TODO: Populate Bytes from sharkd once wired.
+	frameParams := make([]sharkd.FrameParams, len(response.Result))
 	for i, frame := range response.Result {
 		packets[i] = frameToPacket(frame)
+		frameParams[i] = sharkd.FrameParams{Frame: frame.Num, Proto: true, Bytes: true}
+	}
 
-		frameResponse, err := client.Frame(sharkd.FrameParams{Frame: frame.Num, Proto: true})
-		if err != nil {
-			return nil, err
-		}
+	frameResponses, err := client.FrameBatch(frameParams)
+	if err != nil {
+		return nil, err
+	}
+	for i, frameResponse := range frameResponses {
 		packets[i].Details = frameResponse.Result.Tree
+		packets[i].Bytes = frameResponse.Result.Bytes
 	}
 
 	return packets, nil

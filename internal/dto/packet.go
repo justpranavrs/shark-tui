@@ -18,5 +18,5 @@ type PacketInfo struct {
 type Packet struct {
 	Info    PacketInfo
 	Details []sharkd.FrameTreeNode
-	Bytes   string
+	Bytes   []byte
 }

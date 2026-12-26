@@ -59,8 +59,11 @@ func NewTuiApplication(ctx context.Context, filename string) (*TuiApp, error) {
 	}
 
 	tuiApp.root = tview.NewFlex()
-	tuiApp.details = ui.CreatePacketDetails()
 	tuiApp.packetBytes = ui.CreatePacketBytes()
+	tuiApp.details = ui.CreatePacketDetails()
+	tuiApp.details.SetChangedFunc(func(node *tview.TreeNode) {
+		tuiApp.packetBytes.Highlight(tuiApp.details.HighlightForNode(node))
+	})
 	tuiApp.packetList = ui.CreatePacketList(func() {
 		tuiApp.SetFocus(tuiApp.details)
 	}, tuiApp.onSelectChange)
