@@ -135,11 +135,8 @@ func (pl *PacketList) handleInputCapture(event *tcell.EventKey) *tcell.EventKey 
 }
 
 // Populate fills the packet list with the packets to display using the given
-// column headers.
+// column headers. It leaves the table's scroll position unchanged; callers
+// starting a fresh load should call ScrollToBeginning explicitly.
 func (pl *PacketList) Populate(packets []dto.Packet, columns []string) {
 	pl.content.Populate(packets, columns)
-
-	// The table starts in track-end mode while empty, which would hide the
-	// header row once packets are added. Scroll back to the first row.
-	pl.ScrollToBeginning()
 }

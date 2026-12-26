@@ -3,21 +3,22 @@ package backend
 import (
 	"context"
 
-	"github.com/justpranavrs/shark-tui/internal/config"
 	"github.com/justpranavrs/shark-tui/internal/dto"
 	"github.com/justpranavrs/shark-tui/pkg/sharkd"
 )
 
 // ReadPackets retrieves packet summaries from sharkd for the given display
-// filter and returns them as packets.
-func ReadPackets(ctx context.Context, client *sharkd.SharkdClient, displayFilter string) ([]dto.Packet, error) {
+// filter with the given offset and limit before returning them as packets.
+func ReadPackets(ctx context.Context, client *sharkd.SharkdClient, displayFilter string, skip, limit int) ([]dto.Packet, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 
+	// Skip and limit select the window of matching frames to load.
 	response, err := client.Frames(sharkd.FramesParams{
 		Filter: displayFilter,
-		Limit:  config.PacketListWindowRows,
+		Skip:   skip,
+		Limit:  limit,
 	})
 	if err != nil {
 		return nil, err
@@ -52,9 +53,9 @@ func ReadPackets(ctx context.Context, client *sharkd.SharkdClient, displayFilter
 
 // ReadPacketsAsync reads packets in a goroutine and passes the result to
 // onResult when sharkd finishes.
-func ReadPacketsAsync(ctx context.Context, client *sharkd.SharkdClient, displayFilter string, onResult func([]dto.Packet, error)) {
+func ReadPacketsAsync(ctx context.Context, client *sharkd.SharkdClient, displayFilter string, skip, limit int, onResult func([]dto.Packet, error)) {
 	go func() {
-		packets, err := ReadPackets(ctx, client, displayFilter)
+		packets, err := ReadPackets(ctx, client, displayFilter, skip, limit)
 		onResult(packets, err)
 	}()
 }

@@ -20,7 +20,7 @@ type TuiApp struct {
 
 	ctx context.Context
 
-	// UI widgets of the application
+	// terminal ui widgets of the application
 	root        *tview.Flex
 	pages       *tview.Pages
 	filter      *ui.FilterInput
@@ -29,12 +29,20 @@ type TuiApp struct {
 	packetBytes *ui.PacketBytes
 
 	packets []dto.Packet
-	client  *sharkd.SharkdClient
+	// offset is the number of matching frames before the loaded window.
+	offset int
+	// isLoading reports whether a packet window load is in flight.
+	isLoading bool
+	// filterCount is incremented on each fresh load so responses from
+	// previous filters or windows can be discarded.
+	filterCount int
+
+	client *sharkd.SharkdClient
 }
 
 // NewTuiApplication creates the tview application, starts sharkd, loads the
 // capture file, and caches file metadata.
-func NewTuiApplication(ctx context.Context, filename string) (*TuiApp, error) {
+func NewTuiApplication(ctx context.Context, filename, displayFilter string) (*TuiApp, error) {
 	client, err := sharkd.NewSharkdClient()
 	if err != nil {
 		return nil, fmt.Errorf("create sharkd client: %w", err)
@@ -66,37 +74,136 @@ func NewTuiApplication(ctx context.Context, filename string) (*TuiApp, error) {
 	tuiApp.packetList = ui.CreatePacketList(func() {
 		tuiApp.SetFocus(tuiApp.details)
 	}, tuiApp.onSelectChange)
+
+	// Applying a filter starts a fresh load from the first matching frame.
 	tuiApp.filter = ui.CreateFilterInput(func() {
-		tuiApp.LoadPackets(tuiApp.filter.DisplayFilter())
-		tuiApp.SetFocus(tuiApp.packetList)
+		tuiApp.LoadPackets(-1)
 	})
+	// Set the initial filter text provided by the CLI option.
+	tuiApp.filter.SetText(displayFilter)
 
 	return tuiApp, nil
 }
 
-// LoadPackets reads the capture asynchronously using the given display filter
-// and populates the packet list on the UI goroutine.
-func (t *TuiApp) LoadPackets(displayFilter string) {
+// LoadPackets reads the capture asynchronously and populates the packet list on
+// the UI goroutine. The index is the current packet index in the loaded window.
+// An index of -1 requests a fresh load of the first window, typically after applying a new display filter.
+// Otherwise, a new window is loaded only when the selection enters the prefetch zone at
+// either end of the current window.
+func (t *TuiApp) LoadPackets(index int) {
 	filename := t.client.Filename()
 	if filename == "" {
 		return
 	}
 
-	backend.ReadPacketsAsync(t.ctx, t.client, displayFilter, func(packets []dto.Packet, err error) {
+	// Window shifts load PacketListKeepRows rows on the opposite side of the
+	// selection; a fresh load fetches the whole window.
+	var skip int
+	var scrollDown bool
+	limit := config.PacketListKeepRows
+
+	if index == -1 {
+		// Replace the window with the first W matching frames and invalidate
+		// any responses from previously issued loads.
+		skip = 0
+		limit = config.PacketListWindowRows
+		t.filterCount++
+	} else {
+		if index-config.PacketListPrefetchRows < 0 {
+			// Selection is near the top: load a window above the current one.
+			skip = t.offset - config.PacketListKeepRows
+			if skip < 0 {
+				// Fewer than KeepRows matching frames precede the window, so
+				// fetch all of them starting from the first match.
+				skip = 0
+				limit = t.offset
+			}
+			scrollDown = false
+		} else if index+config.PacketListPrefetchRows >= config.PacketListWindowRows {
+			// Selection is near the bottom: load the window directly after
+			// the currently cached frames.
+			skip = t.offset + len(t.packets)
+			scrollDown = true
+		} else {
+			// Still in the middle of the window; nothing to load yet.
+			return
+		}
+	}
+
+	// There are no matching frames before the first window.
+	if limit == 0 {
+		return
+	}
+
+	// Window shifts are serialized, while a fresh load may supersede one.
+	if index != -1 && t.isLoading {
+		return
+	}
+	t.isLoading = true
+
+	// Capture the current filter generation; responses from an older load are
+	// dropped on the UI goroutine when they arrive.
+	currFilterCount := t.filterCount
+
+	backend.ReadPacketsAsync(t.ctx, t.client, t.filter.DisplayFilter(), skip, limit, func(packets []dto.Packet, err error) {
 		if err != nil {
 			t.QueueUpdateDraw(func() {
+				// Ignore errors from a superseded filter or window load; the
+				// active load owns isLoading and will clear it.
+				if currFilterCount < t.filterCount {
+					return
+				}
 				t.showErrorModal(err)
+				t.isLoading = false
 			})
 			return
 		}
 
 		t.QueueUpdateDraw(func() {
-			t.packets = packets
-			t.packetList.Populate(packets, t.client.Columns())
-			if len(packets) > 0 {
-				// Select the first packet row below the header.
-				t.packetList.Select(1, 0)
+			// Do not apply results from a superseded filter or window load.
+			if currFilterCount < t.filterCount {
+				return
 			}
+			// Table rows start at 1 because row 0 is the header.
+			selectedIndex, _ := t.packetList.GetSelection()
+
+			if index == -1 {
+				// The table starts in track-end mode while empty, which would
+				// hide the header row once packets are added. Scroll back to
+				// the first row on a fresh load.
+				t.packetList.ScrollToBeginning()
+				t.offset = 0
+				t.packets = packets
+				selectedIndex = 1
+			} else {
+				// Shift the cached window by the number of frames actually
+				// returned, and move the selection in the opposite direction
+				// so it stays on the same packet.
+				numPackets := len(t.packets)
+				shiftPackets := len(packets)
+
+				if scrollDown {
+					// Drop the top rows and append the newly loaded rows.
+					copy(t.packets, t.packets[shiftPackets:])
+					copy(t.packets[numPackets-shiftPackets:], packets)
+					t.offset += shiftPackets
+					selectedIndex -= shiftPackets
+				} else {
+					// Prepend the newly loaded rows and drop the bottom rows.
+					copy(t.packets[shiftPackets:], t.packets[:numPackets-shiftPackets])
+					copy(t.packets[:shiftPackets], packets)
+					t.offset -= shiftPackets
+					selectedIndex += shiftPackets
+				}
+			}
+
+			t.packetList.Populate(t.packets, t.client.Columns())
+			if len(t.packets) > 0 {
+				// Restore the selection, adjusted for the window shift.
+				t.packetList.Select(selectedIndex, 0)
+			}
+			t.SetFocus(t.packetList)
+			t.isLoading = false
 		})
 	})
 }
@@ -232,6 +339,9 @@ func (t *TuiApp) onSelectChange(index int) {
 	if index < 0 || index >= len(t.packets) {
 		return
 	}
+
+	// Load another window if the selection entered the prefetch zone.
+	t.LoadPackets(index)
 
 	packet := t.packets[index]
 	t.details.Populate(packet.Details)

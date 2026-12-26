@@ -21,9 +21,6 @@ func (c *SharkdClient) Frame(params FrameParams) (*FrameResponse, error) {
 
 // FrameBatch gets protocol tree information for multiple frames in one batch.
 func (c *SharkdClient) FrameBatch(params FrameBatchParams) ([]*FrameResponse, error) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
 	if c.stdin == nil || c.stdout == nil {
 		return nil, errors.New("sharkd client is not running")
 	}
@@ -31,6 +28,9 @@ func (c *SharkdClient) FrameBatch(params FrameBatchParams) ([]*FrameResponse, er
 	if frameCount == 0 {
 		return []*FrameResponse{}, nil
 	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
 
 	stdin := c.stdin
 	startID := c.lastID + 1

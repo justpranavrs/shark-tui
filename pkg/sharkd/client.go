@@ -153,12 +153,12 @@ func (c *SharkdClient) Filename() string {
 // send writes a JSON-RPC request to sharkd and decodes the response into
 // response, checking that the response matches the request ID.
 func (c *SharkdClient) send[R any](method Method, params any, response *Response[R]) error {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-
 	if c.stdin == nil || c.stdout == nil {
 		return errors.New("sharkd client is not running")
 	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
 
 	c.lastID++
 	request := Request[any]{

@@ -40,11 +40,12 @@ func main() {
 		return
 	}
 
-	tuiApp, err := app.NewTuiApplication(ctx, options.ReadFile)
+	tuiApp, err := app.NewTuiApplication(ctx, options.ReadFile, options.DisplayFilter)
 	if err != nil {
 		exit(err)
 	}
-	tuiApp.LoadPackets(options.DisplayFilter)
+	// Start with a fresh load of the first packet window.
+	tuiApp.LoadPackets(-1)
 	if err := tuiApp.Run(); err != nil {
 		exit(err)
 	}
