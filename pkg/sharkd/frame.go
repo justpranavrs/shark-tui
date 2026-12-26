@@ -147,6 +147,18 @@ type FrameTreeNode struct {
 	Nodes []FrameTreeNode `json:"n,omitempty"`
 }
 
+// Follower describes a followable protocol stream present in a frame.
+type Follower struct {
+	// Protocol is the layer protocol name.
+	Protocol string `json:"protocol"`
+	// Filter is the display filter for the stream.
+	Filter string `json:"filter"`
+	// Stream is the stream index, if the protocol has streams.
+	Stream int `json:"stream,omitempty"`
+	// SubStream is the substream index, if the protocol has substreams.
+	SubStream int `json:"sub_stream,omitempty"`
+}
+
 // FrameResult contains the result of a frame request.
 type FrameResult struct {
 	// Tree contains the protocol tree nodes for the frame.
@@ -154,6 +166,8 @@ type FrameResult struct {
 	// Bytes contains the raw packet bytes for the frame. sharkd sends them
 	// base64-encoded, which encoding/json decodes automatically into []byte.
 	Bytes []byte `json:"bytes,omitempty"`
+	// Followers lists the followable protocol streams present in the frame.
+	Followers []Follower `json:"followers,omitempty"`
 }
 
 // FrameRequest represents a frame request sent to sharkd.

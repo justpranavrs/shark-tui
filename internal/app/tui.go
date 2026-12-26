@@ -43,7 +43,7 @@ type TuiApp struct {
 // NewTuiApplication creates the tview application, starts sharkd, loads the
 // capture file, and caches file metadata.
 func NewTuiApplication(ctx context.Context, filename, displayFilter string) (*TuiApp, error) {
-	client, err := sharkd.NewSharkdClient()
+	client, err := sharkd.NewSharkdClient(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("create sharkd client: %w", err)
 	}
@@ -103,7 +103,7 @@ func (t *TuiApp) LoadPackets(index int) {
 	limit := config.PacketListKeepRows
 
 	if index == -1 {
-		// Replace the window with the first W matching frames and invalidate
+		// Replace the window with the first PacketListWindowRows matching frames and invalidate
 		// any responses from previously issued loads.
 		skip = 0
 		limit = config.PacketListWindowRows

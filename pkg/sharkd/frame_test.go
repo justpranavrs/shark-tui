@@ -54,7 +54,20 @@ func TestFrame(t *testing.T) {
 							]
 						}
 					],
-					"bytes": "anVzdHByYW5hdnJz"
+					"bytes": "anVzdHByYW5hdnJz",
+					"followers": [
+						{
+							"protocol": "TCP",
+							"filter": "tcp.stream eq 0",
+							"stream": 0
+						},
+						{
+							"protocol": "HTTP/2",
+							"filter": "http2.stream eq 1",
+							"stream": 1,
+							"sub_stream": 2
+						}
+					]
 				}
 			}
 		`)
@@ -68,6 +81,24 @@ func TestFrame(t *testing.T) {
 	}
 	if !bytes.Equal(response.Result.Bytes, []byte("justpranavrs")) {
 		t.Fatalf("Frame() bytes = %q, want %q", response.Result.Bytes, "justpranavrs")
+	}
+	if len(response.Result.Followers) != 2 {
+		t.Fatalf("Frame() followers = %#v, want 2 followers", response.Result.Followers)
+	}
+	if got, want := response.Result.Followers[0], (Follower{
+		Protocol: "TCP",
+		Filter:   "tcp.stream eq 0",
+		Stream:   0,
+	}); got != want {
+		t.Fatalf("Frame() follower 0 = %#v, want %#v", got, want)
+	}
+	if got, want := response.Result.Followers[1], (Follower{
+		Protocol:  "HTTP/2",
+		Filter:    "http2.stream eq 1",
+		Stream:    1,
+		SubStream: 2,
+	}); got != want {
+		t.Fatalf("Frame() follower 1 = %#v, want %#v", got, want)
 	}
 
 	root := response.Result.Tree[0]

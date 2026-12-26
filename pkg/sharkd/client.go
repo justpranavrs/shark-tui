@@ -2,6 +2,7 @@ package sharkd
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -54,9 +55,9 @@ type SharkdClient struct {
 	metadata Metadata
 }
 
-// NewSharkdClient starts a sharkd process and verifies its greeting.
-func NewSharkdClient() (*SharkdClient, error) {
-	cmd := exec.Command("sharkd", "-")
+// NewSharkdClient starts a sharkd process tied to ctx and verifies its greeting.
+func NewSharkdClient(ctx context.Context) (*SharkdClient, error) {
+	cmd := exec.CommandContext(ctx, "sharkd", "-")
 
 	stdin, err := cmd.StdinPipe()
 	if err != nil {

@@ -14,7 +14,7 @@ func TestClose(t *testing.T) {
 		echo '{"jsonrpc":"2.0","id":1,"result":{"status":"OK"}}'
 	`)
 
-	client, err := NewSharkdClient()
+	client, err := NewSharkdClient(t.Context())
 	if err != nil {
 		t.Fatalf("NewSharkdClient() error = %v", err)
 	}
@@ -43,7 +43,7 @@ func TestNewSharkdClient(t *testing.T) {
 		cat >/dev/null
 	`)
 
-	client, err := NewSharkdClient()
+	client, err := NewSharkdClient(t.Context())
 	if err != nil {
 		t.Fatalf("NewSharkdClient() error = %v", err)
 	}
@@ -78,7 +78,7 @@ func TestNewSharkdClientDrainsStderr(t *testing.T) {
 		echo '{"jsonrpc":"2.0","id":1,"result":{"status":"OK"}}'
 	`)
 
-	client, err := NewSharkdClient()
+	client, err := NewSharkdClient(t.Context())
 	if err != nil {
 		t.Fatalf("NewSharkdClient() error = %v", err)
 	}
@@ -94,7 +94,7 @@ func TestNewSharkdClientInvalidGreeting(t *testing.T) {
 		cat >/dev/null
 	`)
 
-	client, err := NewSharkdClient()
+	client, err := NewSharkdClient(t.Context())
 	if err == nil {
 		t.Fatal("NewSharkdClient() error = nil, want error")
 	}
