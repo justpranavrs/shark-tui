@@ -3,6 +3,7 @@ package backend
 import (
 	"context"
 
+	"github.com/justpranavrs/shark-tui/internal/config"
 	"github.com/justpranavrs/shark-tui/internal/dto"
 	"github.com/justpranavrs/shark-tui/pkg/sharkd"
 )
@@ -14,7 +15,10 @@ func ReadPackets(ctx context.Context, client *sharkd.SharkdClient, displayFilter
 		return nil, err
 	}
 
-	response, err := client.Frames(sharkd.FramesParams{Filter: displayFilter})
+	response, err := client.Frames(sharkd.FramesParams{
+		Filter: displayFilter,
+		Limit:  config.PacketListWindowRows,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -24,14 +28,14 @@ func ReadPackets(ctx context.Context, client *sharkd.SharkdClient, displayFilter
 	}
 
 	packets := make([]dto.Packet, len(response.Result))
-	frames := make([]int, len(response.Result))
+	frameIDs := make([]int, len(response.Result))
 	for i, frame := range response.Result {
-		packets[i] = frameToPacket(frame)
-		frames[i] = frame.Num
+		packets[i] = dto.Packet{Info: frame.Columns}
+		frameIDs[i] = frame.Num
 	}
 
 	frameResponses, err := client.FrameBatch(sharkd.FrameBatchParams{
-		Frames: frames,
+		Frames: frameIDs,
 		Proto:  true,
 		Bytes:  true,
 	})
@@ -53,32 +57,4 @@ func ReadPacketsAsync(ctx context.Context, client *sharkd.SharkdClient, displayF
 		packets, err := ReadPackets(ctx, client, displayFilter)
 		onResult(packets, err)
 	}()
-}
-
-// frameToPacket converts a sharkd frame's columns into a packet summary.
-func frameToPacket(frame sharkd.Frame) dto.Packet {
-	var info dto.PacketInfo
-	if len(frame.Columns) > 0 {
-		info.Number = frame.Columns[0]
-	}
-	if len(frame.Columns) > 1 {
-		info.Time = frame.Columns[1]
-	}
-	if len(frame.Columns) > 2 {
-		info.Source = frame.Columns[2]
-	}
-	if len(frame.Columns) > 3 {
-		info.Destination = frame.Columns[3]
-	}
-	if len(frame.Columns) > 4 {
-		info.Protocol = frame.Columns[4]
-	}
-	if len(frame.Columns) > 5 {
-		info.Length = frame.Columns[5]
-	}
-	if len(frame.Columns) > 6 {
-		info.Info = frame.Columns[6]
-	}
-
-	return dto.Packet{Info: info}
 }

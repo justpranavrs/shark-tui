@@ -2,18 +2,10 @@ package dto
 
 import "github.com/justpranavrs/shark-tui/pkg/sharkd"
 
-// PacketInfo holds the summary fields shown in the packet list.
-type PacketInfo struct {
-	Number      string
-	Time        string
-	Source      string
-	Destination string
-	Protocol    string
-	Length      string
-	Info        string
-}
+// PacketInfo holds the summary column values shown in the packet list.
+type PacketInfo = []string
 
-// Packet holds all parsed data for one packet: its summary info, verbose
+// Packet holds all parsed data for one packet: its column values, verbose
 // details, and raw bytes dump.
 type Packet struct {
 	Info    PacketInfo
