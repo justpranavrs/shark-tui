@@ -23,16 +23,29 @@ type Metadata struct {
 	Columns []string
 }
 
+// jsonEncoder wraps a json.Encoder with the underlying pipe's Close method so
+// the client can close stdin on stream errors.
+type jsonEncoder struct {
+	*json.Encoder
+	io.WriteCloser
+}
+
+// jsonDecoder wraps a json.Decoder with the underlying pipe's Close method.
+type jsonDecoder struct {
+	*json.Decoder
+	io.ReadCloser
+}
+
 // SharkdClient manages a sharkd process and its JSON-RPC communication.
 type SharkdClient struct {
 	// mu serializes requests to sharkd.
 	mu sync.Mutex
 	// cmd is the running sharkd process.
 	cmd *exec.Cmd
-	// stdin is the process's standard input pipe.
-	stdin io.WriteCloser
-	// stdout is the process's standard output pipe.
-	stdout io.ReadCloser
+	// stdin encodes JSON-RPC requests written to sharkd.
+	stdin *jsonEncoder
+	// stdout decodes JSON-RPC responses read from sharkd.
+	stdout *jsonDecoder
 	// jsonRPCVersion is the JSON-RPC protocol version sent with requests.
 	jsonRPCVersion string
 	// lastID is the identifier of the most recently sent request.
@@ -89,9 +102,15 @@ func NewSharkdClient() (*SharkdClient, error) {
 	}()
 
 	return &SharkdClient{
-		cmd:            cmd,
-		stdin:          stdin,
-		stdout:         stdout,
+		cmd: cmd,
+		stdin: &jsonEncoder{
+			Encoder:     json.NewEncoder(stdin),
+			WriteCloser: stdin,
+		},
+		stdout: &jsonDecoder{
+			Decoder:    json.NewDecoder(stdout),
+			ReadCloser: stdout,
+		},
 		jsonRPCVersion: "2.0",
 		lastID:         0,
 	}, nil
@@ -149,10 +168,10 @@ func (c *SharkdClient) send[R any](method Method, params any, response *Response
 		Params:  params,
 	}
 
-	if err := json.NewEncoder(c.stdin).Encode(request); err != nil {
+	if err := c.stdin.Encode(request); err != nil {
 		return fmt.Errorf("encode request: %w", err)
 	}
-	if err := json.NewDecoder(c.stdout).Decode(response); err != nil {
+	if err := c.stdout.Decode(response); err != nil {
 		return fmt.Errorf("decode response: %w", err)
 	}
 	if response.ID != request.ID {

@@ -2,12 +2,30 @@ package sharkd
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+// newTestClient returns a client backed by requestBuf and response.
+func newTestClient(requestBuf *bytes.Buffer, response string) *SharkdClient {
+	stdout := strings.NewReader(response)
+
+	return &SharkdClient{
+		stdin: &jsonEncoder{
+			Encoder:     json.NewEncoder(requestBuf),
+			WriteCloser: bufferWriteCloser{Buffer: requestBuf},
+		},
+		stdout: &jsonDecoder{
+			Decoder:    json.NewDecoder(stdout),
+			ReadCloser: io.NopCloser(stdout),
+		},
+		jsonRPCVersion: "2.0",
+	}
+}
 
 // bufferWriteCloser lets tests capture requests written to stdin.
 type bufferWriteCloser struct {
@@ -17,11 +35,6 @@ type bufferWriteCloser struct {
 // Close does nothing so the buffer stays readable after the request is sent.
 func (bufferWriteCloser) Close() error {
 	return nil
-}
-
-// responseReader returns an io.ReadCloser that yields response.
-func responseReader(response string) io.ReadCloser {
-	return io.NopCloser(strings.NewReader(response))
 }
 
 // writeFakeSharkd puts a script named sharkd first in PATH.

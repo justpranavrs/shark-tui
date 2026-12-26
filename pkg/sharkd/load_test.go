@@ -12,9 +12,7 @@ func TestLoad(t *testing.T) {
 	t.Parallel()
 
 	var requestBuf bytes.Buffer
-	client := &SharkdClient{
-		stdin: bufferWriteCloser{Buffer: &requestBuf},
-		stdout: responseReader(`
+	client := newTestClient(&requestBuf, `
 			{
 				"jsonrpc": "2.0",
 				"id": 1,
@@ -22,9 +20,7 @@ func TestLoad(t *testing.T) {
 					"status": "OK"
 				}
 			}
-		`),
-		jsonRPCVersion: "2.0",
-	}
+		`)
 
 	response, err := client.Load("test.pcap")
 	if err != nil {
@@ -59,9 +55,7 @@ func TestLoad(t *testing.T) {
 func TestLoadInvalidParams(t *testing.T) {
 	t.Parallel()
 
-	client := &SharkdClient{
-		stdin: bufferWriteCloser{Buffer: &bytes.Buffer{}},
-		stdout: responseReader(`
+	client := newTestClient(&bytes.Buffer{}, `
 			{
 				"jsonrpc": "2.0",
 				"id": 1,
@@ -70,9 +64,7 @@ func TestLoadInvalidParams(t *testing.T) {
 					"message": "Invalid params"
 				}
 			}
-		`),
-		jsonRPCVersion: "2.0",
-	}
+		`)
 
 	response, err := client.Load("bad.pcap")
 	if err == nil {
@@ -96,9 +88,7 @@ func TestLoadInvalidParams(t *testing.T) {
 func TestLoadRPCError(t *testing.T) {
 	t.Parallel()
 
-	client := &SharkdClient{
-		stdin: bufferWriteCloser{Buffer: &bytes.Buffer{}},
-		stdout: responseReader(`
+	client := newTestClient(&bytes.Buffer{}, `
 			{
 				"jsonrpc": "2.0",
 				"id": 1,
@@ -107,9 +97,7 @@ func TestLoadRPCError(t *testing.T) {
 					"message": "Unable to open the file"
 				}
 			}
-		`),
-		jsonRPCVersion: "2.0",
-	}
+		`)
 
 	response, err := client.Load("missing.pcap")
 	if err == nil {

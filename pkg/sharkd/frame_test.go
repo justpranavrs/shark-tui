@@ -12,9 +12,7 @@ func TestFrame(t *testing.T) {
 	t.Parallel()
 
 	var requestBuf bytes.Buffer
-	client := &SharkdClient{
-		stdin: bufferWriteCloser{Buffer: &requestBuf},
-		stdout: responseReader(`
+	client := newTestClient(&requestBuf, `
 			{
 				"jsonrpc": "2.0",
 				"id": 1,
@@ -59,9 +57,7 @@ func TestFrame(t *testing.T) {
 					"bytes": "anVzdHByYW5hdnJz"
 				}
 			}
-		`),
-		jsonRPCVersion: "2.0",
-	}
+		`)
 
 	response, err := client.Frame(FrameParams{Frame: 4, Proto: true, Bytes: true})
 	if err != nil {
@@ -117,9 +113,7 @@ func TestFrameBatch(t *testing.T) {
 	t.Parallel()
 
 	var requestBuf bytes.Buffer
-	client := &SharkdClient{
-		stdin: bufferWriteCloser{Buffer: &requestBuf},
-		stdout: responseReader(`
+	client := newTestClient(&requestBuf, `
 			{
 				"jsonrpc": "2.0",
 				"id": 2,
@@ -138,9 +132,7 @@ func TestFrameBatch(t *testing.T) {
 					]
 				}
 			}
-		`),
-		jsonRPCVersion: "2.0",
-	}
+		`)
 
 	responses, err := client.FrameBatch([]FrameParams{
 		{Frame: 4, Proto: true},
@@ -181,9 +173,7 @@ func TestFrameBatch(t *testing.T) {
 func TestFrameBatchRPCError(t *testing.T) {
 	t.Parallel()
 
-	client := &SharkdClient{
-		stdin: bufferWriteCloser{Buffer: &bytes.Buffer{}},
-		stdout: responseReader(`
+	client := newTestClient(&bytes.Buffer{}, `
 			{
 				"jsonrpc": "2.0",
 				"id": 1,
@@ -201,9 +191,7 @@ func TestFrameBatchRPCError(t *testing.T) {
 					]
 				}
 			}
-		`),
-		jsonRPCVersion: "2.0",
-	}
+		`)
 
 	responses, err := client.FrameBatch([]FrameParams{
 		{Frame: 4, Proto: true},

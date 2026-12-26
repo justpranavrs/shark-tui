@@ -11,9 +11,7 @@ func TestFrames(t *testing.T) {
 	t.Parallel()
 
 	var requestBuf bytes.Buffer
-	client := &SharkdClient{
-		stdin: bufferWriteCloser{Buffer: &requestBuf},
-		stdout: responseReader(`
+	client := newTestClient(&requestBuf, `
 			{
 				"jsonrpc": "2.0",
 				"id": 1,
@@ -38,9 +36,7 @@ func TestFrames(t *testing.T) {
 					}
 				]
 			}
-		`),
-		jsonRPCVersion: "2.0",
-	}
+		`)
 
 	response, err := client.Frames(FramesParams{Filter: "ipv6", Skip: 1, Limit: 2, Refs: "1"})
 	if err != nil {

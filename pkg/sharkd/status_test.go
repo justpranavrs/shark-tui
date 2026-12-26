@@ -11,9 +11,7 @@ func TestStatus(t *testing.T) {
 	t.Parallel()
 
 	var requestBuf bytes.Buffer
-	client := &SharkdClient{
-		stdin: bufferWriteCloser{Buffer: &requestBuf},
-		stdout: responseReader(`
+	client := newTestClient(&requestBuf, `
 			{
 				"jsonrpc": "2.0",
 				"id": 1,
@@ -34,9 +32,7 @@ func TestStatus(t *testing.T) {
 					]
 				}
 			}
-		`),
-		jsonRPCVersion: "2.0",
-	}
+		`)
 
 	response, err := client.Status()
 	if err != nil {

@@ -107,9 +107,7 @@ func TestNewSharkdClientInvalidGreeting(t *testing.T) {
 func TestSendResponseIDMismatch(t *testing.T) {
 	t.Parallel()
 
-	client := &SharkdClient{
-		stdin: bufferWriteCloser{Buffer: &bytes.Buffer{}},
-		stdout: responseReader(`
+	client := newTestClient(&bytes.Buffer{}, `
 			{
 				"jsonrpc": "2.0",
 				"id": 2,
@@ -117,9 +115,7 @@ func TestSendResponseIDMismatch(t *testing.T) {
 					"status": "OK"
 				}
 			}
-		`),
-		jsonRPCVersion: "2.0",
-	}
+		`)
 
 	response, err := client.Load("test.pcap")
 	if err == nil {

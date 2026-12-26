@@ -1,7 +1,6 @@
 package sharkd
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"sync"
@@ -33,7 +32,6 @@ func (c *SharkdClient) FrameBatch(params []FrameParams) ([]*FrameResponse, error
 	}
 
 	stdin := c.stdin
-	stdout := c.stdout
 	startID := c.lastID + 1
 	c.lastID += len(params)
 	responses := make([]*FrameResponse, len(params))
@@ -48,7 +46,6 @@ func (c *SharkdClient) FrameBatch(params []FrameParams) ([]*FrameResponse, error
 	go func() {
 		defer wg.Done()
 
-		encoder := json.NewEncoder(stdin)
 		for i, param := range params {
 			request := FrameRequest{
 				JSONRPC: c.jsonRPCVersion,
@@ -56,7 +53,7 @@ func (c *SharkdClient) FrameBatch(params []FrameParams) ([]*FrameResponse, error
 				Method:  MethodFrame,
 				Params:  param,
 			}
-			if err := encoder.Encode(request); err != nil {
+			if err := stdin.Encode(request); err != nil {
 				writeErr = fmt.Errorf("encode request: %w", err)
 				_ = stdin.Close()
 				return
@@ -66,10 +63,9 @@ func (c *SharkdClient) FrameBatch(params []FrameParams) ([]*FrameResponse, error
 	go func() {
 		defer wg.Done()
 
-		decoder := json.NewDecoder(stdout)
 		for range params {
 			response := new(FrameResponse)
-			if err := decoder.Decode(response); err != nil {
+			if err := c.stdout.Decode(response); err != nil {
 				readErr = fmt.Errorf("decode response: %w", err)
 				_ = stdin.Close()
 				return
