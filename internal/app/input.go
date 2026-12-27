@@ -118,6 +118,9 @@ func (t *TuiApp) handleInputCapture(event *tcell.EventKey) *tcell.EventKey {
 	case '3':
 		// 3 focuses the 'Packets Bytes' pane.
 		t.SetFocus(t.packetBytes)
+	case 'z':
+		// z toggles fullscreen for the focused pane.
+		t.toggleFullscreen()
 	case '?':
 		// ? opens the keybinds popup.
 		t.showKeybindsModal()
@@ -128,7 +131,9 @@ func (t *TuiApp) handleInputCapture(event *tcell.EventKey) *tcell.EventKey {
 	return nil
 }
 
-// focusNextPane focuses the pane after the currently focused pane.
+// focusNextPane focuses the pane after the currently focused pane. While
+// fullscreen is active, the filter input is skipped because it is not a
+// fullscreen pane and remains visible above the expanded pane.
 func (t *TuiApp) focusNextPane() {
 	switch t.GetFocus() {
 	case t.filter:
@@ -138,17 +143,31 @@ func (t *TuiApp) focusNextPane() {
 	case t.details:
 		t.SetFocus(t.packetBytes)
 	case t.packetBytes:
-		t.SetFocus(t.filter)
+		if t.fullscreen {
+			// Cycle back to the first packet pane instead of focusing the
+			// filter input while fullscreen.
+			t.SetFocus(t.packetList)
+		} else {
+			t.SetFocus(t.filter)
+		}
 	}
 }
 
-// focusPreviousPane focuses the pane before the currently focused pane.
+// focusPreviousPane focuses the pane before the currently focused pane. While
+// fullscreen is active, the filter input is skipped for the same reason as
+// focusNextPane.
 func (t *TuiApp) focusPreviousPane() {
 	switch t.GetFocus() {
 	case t.filter:
 		t.SetFocus(t.packetBytes)
 	case t.packetList:
-		t.SetFocus(t.filter)
+		if t.fullscreen {
+			// Cycle back to the last packet pane instead of focusing the
+			// filter input while fullscreen.
+			t.SetFocus(t.packetBytes)
+		} else {
+			t.SetFocus(t.filter)
+		}
 	case t.details:
 		t.SetFocus(t.packetList)
 	case t.packetBytes:

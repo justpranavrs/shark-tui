@@ -93,6 +93,11 @@ func (t *TuiApp) globalKeybinds() []keybind {
 			action:      t.focusPreviousPane,
 		},
 		{
+			key:         "z",
+			description: "toggle fullscreen for the focused pane",
+			action:      t.toggleFullscreen,
+		},
+		{
 			key:         "?",
 			description: "show the keybinds popup",
 			action:      t.showKeybindsModal,

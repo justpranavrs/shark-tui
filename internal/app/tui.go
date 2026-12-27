@@ -26,6 +26,9 @@ type TuiApp struct {
 	details     *ui.PacketDetails
 	packetBytes *ui.PacketBytes
 
+	// fullscreen reports whether the focused pane fills the root layout.
+	fullscreen bool
+
 	packets []dto.Packet
 	// offset is the number of matching frames before the loaded window.
 	offset int
@@ -119,6 +122,10 @@ func (t *TuiApp) SetFocus(p tview.Primitive) *tview.Application {
 	if p == focus {
 		return t.Application
 	}
+	if t.fullscreen {
+		t.applyFullscreenLayout(p)
+		return t.Application.SetFocus(p)
+	}
 	if config.ExpandFocusedSidePanel {
 		if p != t.filter {
 			t.root.ResizeItem(p, 0, config.ExpandSidePanelWeight)
@@ -128,4 +135,62 @@ func (t *TuiApp) SetFocus(p tview.Primitive) *tview.Application {
 		}
 	}
 	return t.Application.SetFocus(p)
+}
+
+// toggleFullscreen toggles whether the focused pane fills the root layout.
+func (t *TuiApp) toggleFullscreen() {
+	if t.root == nil {
+		return
+	}
+	t.fullscreen = !t.fullscreen
+	if t.fullscreen {
+		t.applyFullscreenLayout(t.GetFocus())
+		return
+	}
+	t.applyNormalLayout(t.GetFocus())
+}
+
+// applyFullscreenLayout expands the given pane and collapses the other packet
+// panes. The filter input is deliberately left out of the resizing so it keeps
+// its fixed height and stays visible while a packet pane is fullscreen.
+func (t *TuiApp) applyFullscreenLayout(focus tview.Primitive) {
+	if t.root == nil {
+		return
+	}
+
+	if focus == t.filter {
+		// The filter input is not a fullscreen pane. When focus moves to it,
+		// leave the previously fullscreen packet pane expanded as-is.
+		return
+	}
+	for _, pane := range []tview.Primitive{t.packetList, t.details, t.packetBytes} {
+		if pane == focus {
+			t.root.ResizeItem(pane, 0, 1)
+		} else {
+			t.root.ResizeItem(pane, 0, 0)
+		}
+	}
+}
+
+// applyNormalLayout restores the root layout proportions with the given pane
+// focused. The filter input is not resized because it always keeps its fixed
+// height in both normal and fullscreen layouts.
+func (t *TuiApp) applyNormalLayout(focus tview.Primitive) {
+	if t.root == nil {
+		return
+	}
+
+	if !config.ExpandFocusedSidePanel {
+		t.root.ResizeItem(t.packetList, 0, config.PacketListProportion)
+		t.root.ResizeItem(t.details, 0, config.PacketDetailsProportion)
+		t.root.ResizeItem(t.packetBytes, 0, config.PacketBytesProportion)
+	} else {
+		for _, pane := range []tview.Primitive{t.packetList, t.details, t.packetBytes} {
+			if pane == focus {
+				t.root.ResizeItem(pane, 0, config.ExpandSidePanelWeight)
+			} else {
+				t.root.ResizeItem(pane, 0, 1)
+			}
+		}
+	}
 }

@@ -74,7 +74,7 @@ func TestFrame(t *testing.T) {
 	}
 
 	root := response.Result.Tree[0]
-	if root.Label != "Frame 4: Packet" || root.Type != "proto" || root.Filter != "frame" ||
+	if root.Label != "Frame 4: Packet" || root.Type != FrameTypeProtocol || root.Filter != "frame" ||
 		root.FieldName != "frame" || root.Subtree != 10380 {
 		t.Fatalf("Frame() root = %#v, want frame metadata", root)
 	}

@@ -110,6 +110,9 @@ func (c *SharkdClient) FrameBatch(params FrameBatchParams) ([]*FrameResponse, er
 }
 
 // FrameParams contains the parameters for a frame request.
+//
+// Columns are intentionally omitted: frame details will be fetched in batches
+// smaller than the frames list, so column selection does not belong here.
 type FrameParams struct {
 	// Frame is the number of the frame to request.
 	Frame int `json:"frame"`
@@ -129,14 +132,26 @@ type FrameBatchParams struct {
 	Bytes bool
 }
 
+// FrameType identifies the type of a node in a frame's protocol tree.
+type FrameType string
+
+const (
+	// FrameTypeProtocol marks a protocol node.
+	FrameTypeProtocol FrameType = "proto"
+	// FrameTypeURL marks a URL string node.
+	FrameTypeURL FrameType = "url"
+	// FrameTypeFrameNum marks a frame number node.
+	FrameTypeFrameNum FrameType = "framenum"
+)
+
 // FrameTreeNode is a node in a frame's protocol tree.
 type FrameTreeNode struct {
 	// Label is the display text for the node.
 	Label string `json:"l"`
 	// Highlight is the byte range [start, length] in the frame.
 	Highlight []int `json:"h,omitempty"`
-	// Type is the node type, such as "proto".
-	Type string `json:"t,omitempty"`
+	// Type is the node type, when present.
+	Type FrameType `json:"t,omitempty"`
 	// Filter is the display filter for the node.
 	Filter string `json:"f,omitempty"`
 	// FieldName is the abbreviated field name.

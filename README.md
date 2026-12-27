@@ -53,6 +53,7 @@ When the filter input is not focused:
 - `1` — focus the packet list
 - `2` — focus the packet details pane
 - `3` — focus the packet bytes pane
+- `z` — toggle fullscreen for the focused pane
 - `?` — open the keybinds popup
 
 ### Filter Input

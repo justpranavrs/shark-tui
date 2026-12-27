@@ -3,6 +3,7 @@ package app
 import (
 	"testing"
 
+	"github.com/gdamore/tcell/v2"
 	"github.com/justpranavrs/shark-tui/internal/config"
 	"github.com/justpranavrs/shark-tui/internal/dto"
 	"github.com/justpranavrs/shark-tui/internal/ui"
@@ -63,5 +64,35 @@ func TestSetFocusChangesFocus(t *testing.T) {
 		if got := tuiApp.GetFocus(); got != pane {
 			t.Fatalf("SetFocus(%T) left focus on %T, want %T", pane, got, pane)
 		}
+	}
+}
+
+func TestToggleFullscreen(t *testing.T) {
+	t.Parallel()
+
+	tuiApp := newTestTuiApp(t)
+	tuiApp.SetFocus(tuiApp.packetList)
+
+	z := tcell.NewEventKey(tcell.KeyRune, 'z', tcell.ModNone)
+	if remaining := tuiApp.handleInputCapture(z); remaining != nil {
+		t.Fatal("handleInputCapture(z) = event, want nil")
+	}
+	if !tuiApp.fullscreen {
+		t.Fatal("z did not enable fullscreen")
+	}
+
+	tuiApp.SetFocus(tuiApp.details)
+	if !tuiApp.fullscreen {
+		t.Fatal("changing focus disabled fullscreen")
+	}
+	if got := tuiApp.GetFocus(); got != tuiApp.details {
+		t.Fatalf("focus = %T, want details", got)
+	}
+
+	if remaining := tuiApp.handleInputCapture(z); remaining != nil {
+		t.Fatal("second handleInputCapture(z) = event, want nil")
+	}
+	if tuiApp.fullscreen {
+		t.Fatal("second z did not disable fullscreen")
 	}
 }
