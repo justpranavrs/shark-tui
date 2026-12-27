@@ -66,14 +66,14 @@ func TestPacketBytesHighlight(t *testing.T) {
 	pb.Populate([]byte{0x00, 0x01, 0x02, 0x03})
 	pb.Highlight([]int{1, 2})
 
-	got := pb.textView.GetHighlights()
+	got := pb.GetHighlights()
 	slices.Sort(got)
 	if !slices.Equal(got, []string{"1", "2"}) {
 		t.Fatalf("GetHighlights() = %v, want [1 2]", got)
 	}
 
 	pb.Highlight(nil)
-	if got := pb.textView.GetHighlights(); len(got) != 0 {
+	if got := pb.GetHighlights(); len(got) != 0 {
 		t.Fatalf("GetHighlights() after clear = %v, want empty", got)
 	}
 }

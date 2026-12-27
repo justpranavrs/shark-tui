@@ -10,55 +10,41 @@ import (
 
 // PacketBytes is the widget for the packet bytes pane.
 type PacketBytes struct {
-	*tview.Frame
-	textView *tview.TextView
+	*tview.TextView
 }
 
 // CreatePacketBytes returns a new packet bytes pane.
 func CreatePacketBytes() *PacketBytes {
-	textView := tview.NewTextView()
-	textView.SetRegions(true)
-	textView.SetToggleHighlights(false)
-	frame := tview.NewFrame(textView)
-	frame.SetBorders(0, 1, 0, 0, 1, 1)
-	frame.SetBorder(true)
-	frame.SetTitle("Packet Bytes")
-	frame.SetTitleAlign(tview.AlignLeft)
-
-	return &PacketBytes{
-		Frame:    frame,
-		textView: textView,
+	bytes := &PacketBytes{
+		TextView: tview.NewTextView(),
 	}
-}
+	bytes.SetRegions(true)
+	bytes.SetToggleHighlights(false)
+	bytes.SetBorder(true)
+	bytes.SetBorderPadding(0, 1, 1, 1)
+	bytes.SetTitle("Packet Bytes")
+	bytes.SetTitleAlign(tview.AlignLeft)
 
-// Focus keeps focus on the frame wrapper so Application.GetFocus returns the
-// PacketBytes widget instead of the wrapped TextView.
-func (pb *PacketBytes) Focus(delegate func(p tview.Primitive)) {
-	pb.Box.Focus(delegate)
-}
-
-// HasFocus reports whether the frame wrapper itself has focus.
-func (pb *PacketBytes) HasFocus() bool {
-	return pb.Box.HasFocus()
+	return bytes
 }
 
 // Populate fills the packet bytes pane with the given raw bytes.
 func (pb *PacketBytes) Populate(data []byte) {
-	pb.textView.SetText(formatBytes(data))
-	pb.textView.Highlight()
+	pb.SetText(formatBytes(data))
+	pb.TextView.Highlight()
 }
 
 // Clear removes all bytes and clears any existing highlight.
 func (pb *PacketBytes) Clear() {
-	pb.textView.Clear()
-	pb.textView.Highlight()
+	pb.TextView.Clear()
+	pb.TextView.Highlight()
 }
 
 // Highlight highlights the bytes in the given [start, length] range and scrolls
 // them into view. A nil or empty range clears any existing highlight.
 func (pb *PacketBytes) Highlight(span []int) {
 	if len(span) < 2 || span[0] < 0 || span[1] <= 0 {
-		pb.textView.Highlight()
+		pb.TextView.Highlight()
 		return
 	}
 
@@ -68,8 +54,8 @@ func (pb *PacketBytes) Highlight(span []int) {
 		regionIDs = append(regionIDs, strconv.Itoa(i))
 	}
 
-	pb.textView.Highlight(regionIDs...)
-	pb.textView.ScrollToHighlight()
+	pb.TextView.Highlight(regionIDs...)
+	pb.ScrollToHighlight()
 }
 
 // formatBytes formats raw bytes as rows of up to 16 space-separated hex bytes

@@ -9,7 +9,7 @@ func (t *TuiApp) handleFilterInputCapture(event *tcell.EventKey) *tcell.EventKey
 		t.filter.SetDisplayFilter(t.filter.GetText())
 		t.LoadPackets(-1)
 		t.SetFocus(t.previousPane)
-	case tcell.KeyTab:
+	case tcell.KeyTab, tcell.KeyBacktab:
 		t.SetFocus(t.previousPane)
 	default:
 		return event

@@ -25,7 +25,7 @@ func (t *TuiApp) switchLayout() {
 	focus := t.GetFocus()
 
 	// arrangements lists the layouts in the order they are cycled through.
-	arrangements := dto.ListArragements()
+	arrangements := dto.ListArrangements()
 
 	// Wrap around to the first arrangement after the last one.
 	newLayout := dto.Layout{
@@ -151,10 +151,10 @@ func (t *TuiApp) applyNormalLayout(nextFocus, previousFocus tview.Primitive) {
 		return
 	}
 
-	// Assume arragements as either ArrangementStacked or ArrangementColumns.
+	// Assume arrangements as either ArrangementStacked or ArrangementColumns.
 	target, ok := t.body, true
 
-	// Get the sidePanels based on arragements.
+	// Get the sidePanels based on arrangements.
 	switch t.layout.Arrangement {
 	case dto.ArrangementMainTop, dto.ArrangementMainLeft:
 		target, ok = t.body.GetItem(1).(*tview.Flex)

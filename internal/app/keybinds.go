@@ -31,6 +31,11 @@ func (t *TuiApp) currentPaneKeybinds() (string, []keybind) {
 				description: "return to the previous pane",
 				action:      func() { t.SetFocus(t.previousPane) },
 			},
+			{
+				key:         "Shift+Tab",
+				description: "move focus to the previous pane",
+				action:      func() { t.SetFocus(t.previousPane) },
+			},
 		}
 	case t.packetList:
 		return "Packet List", []keybind{

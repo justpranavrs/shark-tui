@@ -43,7 +43,7 @@ type Layout struct {
 	Fullscreen bool
 }
 
-func ListArragements() []Arrangement {
+func ListArrangements() []Arrangement {
 	return []Arrangement{
 		ArrangementStacked,
 		ArrangementColumns,

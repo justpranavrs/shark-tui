@@ -66,7 +66,7 @@ When the filter input is not focused:
 While the filter input is focused:
 
 - `Enter` — apply the display filter and return to the previous pane
-- `Tab` — return to the previous pane without applying the filter
+- `Tab`, `Shift+Tab` — return to the previous pane without applying the filter
 
 ### Packet List
 
