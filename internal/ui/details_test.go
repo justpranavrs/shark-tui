@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/gdamore/tcell/v2"
 	"github.com/justpranavrs/tfin/pkg/sharkd"
 	"github.com/rivo/tview"
 )
@@ -24,10 +25,20 @@ func assertChildTexts(t *testing.T, node *tview.TreeNode, want []string) {
 		t.Fatalf("node %q has children %v, want %v", node.GetText(), got, want)
 	}
 	for i := range want {
-		if got[i] != want[i] {
+		if got[i] != tview.Escape(want[i]) {
 			t.Fatalf("node %q child %d = %q, want %q", node.GetText(), i, got[i], want[i])
 		}
 	}
+}
+
+func newTestPacketDetails(t *testing.T, details []sharkd.FrameTreeNode) *PacketDetails {
+	t.Helper()
+
+	tree := CreatePacketDetails(nil)
+	root := tree.parseDetailsTree(details)
+	tree.SetRoot(root)
+
+	return tree
 }
 
 func TestParseDetailsTree(t *testing.T) {
@@ -55,12 +66,18 @@ func TestParseDetailsTree(t *testing.T) {
 		},
 	}
 
-	root := parseDetailsTree(details)
+	tree := newTestPacketDetails(t, details)
+	root := tree.GetRoot()
 
 	assertChildTexts(t, root, []string{"[+] Frame 1: Packet", "[+] Next Protocol"})
 
 	frame := root.GetChildren()[0]
 	assertChildTexts(t, frame, []string{"[+] Parent A", "Parent B"})
+
+	tree.SetCurrentNode(frame)
+	key := tcell.NewEventKey(tcell.KeyEnter, 0, tcell.ModNone)
+	tree.InputHandler()(key, func(tview.Primitive) {})
+	assertChildTexts(t, root, []string{"[-] Frame 1: Packet", "[+] Next Protocol"})
 
 	parentA := frame.GetChildren()[0]
 	assertChildTexts(t, parentA, []string{"Child A1", "Child A2"})
@@ -109,7 +126,8 @@ func TestParseDetailsTreeReferencesParent(t *testing.T) {
 	parentBNode := frameNode.Nodes[1]
 	nextProtocolNode := sharkd.FrameTreeNode{Label: "Next Protocol"}
 
-	root := parseDetailsTree([]sharkd.FrameTreeNode{frameNode, nextProtocolNode})
+	tree := newTestPacketDetails(t, []sharkd.FrameTreeNode{frameNode, nextProtocolNode})
+	root := tree.GetRoot()
 
 	assertReference(t, root, nil, sharkd.FrameTreeNode{})
 
@@ -128,7 +146,9 @@ func TestParseDetailsTreeReferencesParent(t *testing.T) {
 func TestParseDetailsTreeEmpty(t *testing.T) {
 	t.Parallel()
 
-	root := parseDetailsTree(nil)
+	tree := newTestPacketDetails(t, nil)
+	root := tree.GetRoot()
+
 	assertChildTexts(t, root, nil)
 }
 
@@ -160,7 +180,7 @@ func TestPacketDetailsCurrentFilter(t *testing.T) {
 func TestParseDetailsTreeEscapesTags(t *testing.T) {
 	t.Parallel()
 
-	root := parseDetailsTree([]sharkd.FrameTreeNode{
+	tree := newTestPacketDetails(t, []sharkd.FrameTreeNode{
 		{
 			Label: "[Timestamps]",
 			Nodes: []sharkd.FrameTreeNode{
@@ -168,6 +188,7 @@ func TestParseDetailsTreeEscapesTags(t *testing.T) {
 			},
 		},
 	})
+	root := tree.GetRoot()
 
 	timestamps := root.GetChildren()[0]
 	if got, want := timestamps.GetText(), "[+] "+tview.Escape("[Timestamps]"); got != want {

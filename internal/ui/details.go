@@ -9,18 +9,30 @@ import (
 // PacketDetails is the widget for the packet details pane.
 type PacketDetails struct {
 	*tview.TreeView
+
+	// expanded stores whether the node corresponding to subtree index is expanded
+	expanded map[int]bool
+
+	// lastSubtree represents the previous subtree index before focus was lost.
+	lastSubtree int
 }
 
 // CreatePacketDetails returns a new packet details pane.
 func CreatePacketDetails(onInputCapture func(event *tcell.EventKey) *tcell.EventKey) *PacketDetails {
 	details := &PacketDetails{
 		TreeView: tview.NewTreeView(),
+		expanded: make(map[int]bool),
 	}
 	details.SetBorder(true)
 	details.SetTitle("Packet Details")
 	details.SetTitleAlign(tview.AlignLeft)
 	details.SetGraphics(false)
 	details.SetInputCapture(onInputCapture)
+	details.SetBlurFunc(func() {
+		if details.CurrentReference() != nil {
+			details.lastSubtree = details.CurrentReference().Subtree
+		}
+	})
 
 	return details
 }
@@ -44,24 +56,39 @@ func (pd *PacketDetails) Clear() {
 // CurrentFilter returns the display filter of the currently selected detail
 // node, or an empty string if no detail node is selected.
 func (pd *PacketDetails) CurrentFilter() string {
-	node := pd.GetCurrentNode()
-	if node == nil {
-		return ""
-	}
-	ref, ok := node.GetReference().(*detailReference)
-	if !ok {
+	ref := pd.CurrentReference()
+	if ref == nil {
 		return ""
 	}
 	return ref.Filter
 }
 
+// CurrentReference returns the current reference of the selected detail node or
+// nil if no detail node is selected.
+func (pd *PacketDetails) CurrentReference() *detailReference {
+	node := pd.GetCurrentNode()
+	if node == nil {
+		return nil
+	}
+	ref, ok := node.GetReference().(*detailReference)
+	if !ok {
+		return nil
+	}
+	return ref
+}
+
 // Populate fills the packet details pane with the given protocol tree nodes.
 func (pd *PacketDetails) Populate(details []sharkd.FrameTreeNode) {
-	root := parseDetailsTree(details)
+	root := pd.parseDetailsTree(details)
 
 	pd.SetRoot(root)
 	// Hide the synthetic root so top-level protocols are the first visible nodes.
 	pd.SetTopLevel(1)
+
+	// If a node is already selected, return immediately.
+	if pd.GetCurrentNode() != nil {
+		return
+	}
 
 	children := root.GetChildren()
 	if len(children) > 0 {
@@ -78,17 +105,17 @@ type detailReference struct {
 }
 
 // parseDetailsTree builds a tree from sharkd protocol tree nodes.
-func parseDetailsTree(details []sharkd.FrameTreeNode) *tview.TreeNode {
+func (pd *PacketDetails) parseDetailsTree(details []sharkd.FrameTreeNode) *tview.TreeNode {
 	root := tview.NewTreeNode("")
 	root.SetReference(&detailReference{})
-	root.SetChildren(processDetailsNodes(details, root))
+	root.SetChildren(pd.processDetailsNodes(details, root))
 
 	return root
 }
 
 // processDetailsNodes recursively converts sharkd protocol tree nodes into
 // tview nodes, preserving each original node and its parent in the reference.
-func processDetailsNodes(details []sharkd.FrameTreeNode, parent *tview.TreeNode) []*tview.TreeNode {
+func (pd *PacketDetails) processDetailsNodes(details []sharkd.FrameTreeNode, parent *tview.TreeNode) []*tview.TreeNode {
 	nodes := make([]*tview.TreeNode, 0, len(details))
 	for _, detail := range details {
 		// tview treats [...] as style tags, so escape labels before rendering.
@@ -96,8 +123,24 @@ func processDetailsNodes(details []sharkd.FrameTreeNode, parent *tview.TreeNode)
 		isParent := len(detail.Nodes) > 0
 
 		node := tview.NewTreeNode(label)
+
+		// Check if the current subtree type node is expanded.
+		isNodeExpanded, ok := pd.expanded[detail.Subtree]
+		if !ok {
+			node.SetExpanded(false)
+		} else {
+			node.SetExpanded(isNodeExpanded)
+		}
+
+		// No prefix is needed, if it is not a parent node.
 		if isParent {
-			node.SetText(tview.Escape("[+] ") + label)
+			node.SetText(getNodePrefix(node.IsExpanded()) + label)
+		}
+
+		// If the subtree index matches from when it lost focus,
+		// select the current node.
+		if pd.lastSubtree == detail.Subtree {
+			pd.SetCurrentNode(node)
 		}
 
 		node.SetReference(&detailReference{
@@ -109,19 +152,26 @@ func processDetailsNodes(details []sharkd.FrameTreeNode, parent *tview.TreeNode)
 				return
 			}
 			node.SetExpanded(!node.IsExpanded())
-			prefix := "[+] "
-			if node.IsExpanded() {
-				prefix = "[-] "
-			}
-			node.SetText(tview.Escape(prefix) + label)
+			node.SetText(getNodePrefix(node.IsExpanded()) + label)
+
+			pd.expanded[detail.Subtree] = node.IsExpanded()
 		})
-		if len(detail.Nodes) > 0 {
-			node.SetExpanded(false)
-			node.SetChildren(processDetailsNodes(detail.Nodes, node))
+
+		if isParent {
+			node.SetChildren(pd.processDetailsNodes(detail.Nodes, node))
 		}
 
 		nodes = append(nodes, node)
 	}
 
 	return nodes
+}
+
+// getNodePrefix returns the prefix for the parent detail based on its expansion.
+func getNodePrefix(isExpanded bool) string {
+	prefix := "[+] "
+	if isExpanded {
+		prefix = "[-] "
+	}
+	return tview.Escape(prefix)
 }
