@@ -4,9 +4,7 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
-	"github.com/justpranavrs/shark-tui/internal/dto"
 	"github.com/justpranavrs/shark-tui/pkg/sharkd"
-	"github.com/rivo/tview"
 )
 
 // TestHandlePacketListInputCapture checks the packet list shortcuts and that
@@ -14,18 +12,9 @@ import (
 func TestHandlePacketListInputCapture(t *testing.T) {
 	t.Parallel()
 
-	tuiApp := newTestTuiApp()
-	tuiApp.pages = tview.NewPages()
-	tuiApp.SetFocus(tuiApp.packetList)
-	tuiApp.packets = []dto.Packet{
-		{
-			Info: dto.PacketInfo{"1", "first"},
-			Followers: []sharkd.Follower{
-				{Protocol: "TCP", Filter: "tcp.stream eq 0"},
-			},
-		},
-	}
-	tuiApp.packetList.Populate(tuiApp.packets, []string{"No.", "Info"})
+	tuiApp := newTestTuiAppWithFollowers(t, []sharkd.Follower{
+		{Protocol: "TCP", Filter: "tcp.stream eq 0"},
+	})
 	tuiApp.packetList.Select(1, 0)
 
 	// Should change focus to PacketDetails and return nil

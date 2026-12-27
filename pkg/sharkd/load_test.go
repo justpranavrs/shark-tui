@@ -12,7 +12,7 @@ func TestLoad(t *testing.T) {
 	t.Parallel()
 
 	var requestBuf bytes.Buffer
-	client := newTestClient(&requestBuf, `
+	client := newTestClient(t, &requestBuf, `
 			{
 				"jsonrpc": "2.0",
 				"id": 1,
@@ -55,7 +55,7 @@ func TestLoad(t *testing.T) {
 func TestLoadInvalidParams(t *testing.T) {
 	t.Parallel()
 
-	client := newTestClient(&bytes.Buffer{}, `
+	client := newTestClient(t, &bytes.Buffer{}, `
 			{
 				"jsonrpc": "2.0",
 				"id": 1,
@@ -88,7 +88,7 @@ func TestLoadInvalidParams(t *testing.T) {
 func TestLoadRPCError(t *testing.T) {
 	t.Parallel()
 
-	client := newTestClient(&bytes.Buffer{}, `
+	client := newTestClient(t, &bytes.Buffer{}, `
 			{
 				"jsonrpc": "2.0",
 				"id": 1,

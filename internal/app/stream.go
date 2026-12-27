@@ -13,7 +13,7 @@ func (t *TuiApp) showFollowerModal(index int) {
 		return
 	}
 
-	followers := t.packets[index].Followers
+	followers, options := followerOptions(t.packets[index].Followers)
 	if len(followers) == 0 {
 		return
 	}
@@ -23,17 +23,20 @@ func (t *TuiApp) showFollowerModal(index int) {
 		t.LoadPackets(-1)
 	}
 
-	t.showListModal("Followers", followerOptions(followers), onSelect)
+	t.showListModal("Followers", options, onSelect)
 }
 
-// followerOptions returns display labels for the follower streams.
-func followerOptions(followers []sharkd.Follower) []string {
+// followerOptions returns the followers with a filter and their display labels.
+func followerOptions(followers []sharkd.Follower) ([]sharkd.Follower, []string) {
+	filtered := make([]sharkd.Follower, 0, len(followers))
 	options := make([]string, 0, len(followers))
 	for _, follower := range followers {
-		if follower.Filter != "" {
-			options = append(options, fmt.Sprintf("%s: %s", follower.Protocol, follower.Filter))
+		if follower.Filter == "" {
+			continue
 		}
+		filtered = append(filtered, follower)
+		options = append(options, fmt.Sprintf("%s: %s", follower.Protocol, follower.Filter))
 	}
 
-	return options
+	return filtered, options
 }

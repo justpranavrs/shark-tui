@@ -11,7 +11,9 @@ import (
 )
 
 // newTestClient returns a client backed by requestBuf and response.
-func newTestClient(requestBuf *bytes.Buffer, response string) *SharkdClient {
+func newTestClient(t *testing.T, requestBuf *bytes.Buffer, response string) *SharkdClient {
+	t.Helper()
+
 	stdout := strings.NewReader(response)
 
 	return &SharkdClient{

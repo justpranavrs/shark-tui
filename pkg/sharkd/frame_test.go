@@ -12,7 +12,7 @@ func TestFrame(t *testing.T) {
 	t.Parallel()
 
 	var requestBuf bytes.Buffer
-	client := newTestClient(&requestBuf, `
+	client := newTestClient(t, &requestBuf, `
 			{
 				"jsonrpc": "2.0",
 				"id": 1,
@@ -144,7 +144,7 @@ func TestFrameBatch(t *testing.T) {
 	t.Parallel()
 
 	var requestBuf bytes.Buffer
-	client := newTestClient(&requestBuf, `
+	client := newTestClient(t, &requestBuf, `
 			{
 				"jsonrpc": "2.0",
 				"id": 3,
@@ -214,7 +214,7 @@ func TestFrameBatchEmptyFrames(t *testing.T) {
 	t.Parallel()
 
 	var requestBuf bytes.Buffer
-	client := newTestClient(&requestBuf, "")
+	client := newTestClient(t, &requestBuf, "")
 
 	responses, err := client.FrameBatch(FrameBatchParams{Frames: []int{}})
 	if err != nil {
@@ -232,7 +232,7 @@ func TestFrameBatchEmptyFrames(t *testing.T) {
 func TestFrameBatchRPCError(t *testing.T) {
 	t.Parallel()
 
-	client := newTestClient(&bytes.Buffer{}, `
+	client := newTestClient(t, &bytes.Buffer{}, `
 			{
 				"jsonrpc": "2.0",
 				"id": 1,

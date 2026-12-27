@@ -4,11 +4,15 @@ import (
 	"testing"
 
 	"github.com/justpranavrs/shark-tui/internal/config"
+	"github.com/justpranavrs/shark-tui/internal/dto"
 	"github.com/justpranavrs/shark-tui/internal/ui"
+	"github.com/justpranavrs/shark-tui/pkg/sharkd"
 	"github.com/rivo/tview"
 )
 
-func newTestTuiApp() *TuiApp {
+func newTestTuiApp(t *testing.T) *TuiApp {
+	t.Helper()
+
 	tuiApp := &TuiApp{
 		Application: tview.NewApplication(),
 	}
@@ -26,10 +30,27 @@ func newTestTuiApp() *TuiApp {
 	return tuiApp
 }
 
+func newTestTuiAppWithFollowers(t *testing.T, followers []sharkd.Follower) *TuiApp {
+	t.Helper()
+
+	tuiApp := newTestTuiApp(t)
+	tuiApp.pages = tview.NewPages()
+	tuiApp.SetFocus(tuiApp.packetList)
+	tuiApp.packets = []dto.Packet{
+		{
+			Info:      dto.PacketInfo{"1", "first"},
+			Followers: followers,
+		},
+	}
+	tuiApp.packetList.Populate(tuiApp.packets, []string{"No.", "Info"})
+
+	return tuiApp
+}
+
 func TestSetFocusChangesFocus(t *testing.T) {
 	t.Parallel()
 
-	tuiApp := newTestTuiApp()
+	tuiApp := newTestTuiApp(t)
 	panes := []tview.Primitive{
 		tuiApp.filter,
 		tuiApp.packetList,

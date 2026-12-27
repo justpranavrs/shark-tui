@@ -11,7 +11,7 @@ func TestBye(t *testing.T) {
 	t.Parallel()
 
 	var requestBuf bytes.Buffer
-	client := newTestClient(&requestBuf, `
+	client := newTestClient(t, &requestBuf, `
 			{
 				"jsonrpc": "2.0",
 				"id": 1,
