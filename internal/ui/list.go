@@ -53,12 +53,12 @@ func (c *PacketListContent) Populate(packets []dto.Packet, columns []string) {
 	c.resize(len(packets)+1, len(columns))
 
 	for column, header := range columns {
-		c.cells[0][column].SetText(header).SetSelectable(false).SetExpansion(1)
+		c.cells[0][column].SetText(tview.Escape(header)).SetSelectable(false).SetExpansion(1)
 	}
 	for row, packet := range packets {
 		values := packetValues(packet.Info, len(columns))
 		for column, value := range values {
-			c.cells[row+1][column].SetText(value)
+			c.cells[row+1][column].SetText(tview.Escape(value))
 		}
 	}
 }

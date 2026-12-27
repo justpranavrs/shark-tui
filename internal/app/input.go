@@ -13,32 +13,32 @@ func (t *TuiApp) handlePacketListInputCapture(event *tcell.EventKey) *tcell.Even
 
 	switch event.Rune() {
 	case 'S':
-		// Row 0 is the header, so packet rows start at 1.
-		row, _ := t.packetList.GetSelection()
-		if row <= 0 {
-			return event
-		}
-		t.showFollowerModal(row - 1)
+		t.showSelectedFollowerModal()
 		return nil
 	default:
 		return event
 	}
 }
 
+// showSelectedFollowerModal opens the follower stream picker for the selected
+// packet list row.
+func (t *TuiApp) showSelectedFollowerModal() {
+	// Row 0 is the header, so packet rows start at 1.
+	row, _ := t.packetList.GetSelection()
+	if row <= 0 {
+		return
+	}
+	t.showFollowerModal(row - 1)
+}
+
 // handleDetailsInputCapture handles keys pressed while the packet details pane
 // is focused.
 func (t *TuiApp) handleDetailsInputCapture(event *tcell.EventKey) *tcell.EventKey {
-	filter := t.details.CurrentFilter()
-	if filter == "" {
-		return event
-	}
-
 	switch event.Rune() {
 	case 'F':
-		t.filter.SetDisplayFilter(filter)
-		t.LoadPackets(-1)
+		t.applyDetailFilter()
 	case 'P':
-		t.showPrepareFilterModal(filter)
+		t.prepareDetailFilter()
 	default:
 		return event
 	}
@@ -46,40 +46,54 @@ func (t *TuiApp) handleDetailsInputCapture(event *tcell.EventKey) *tcell.EventKe
 	return nil
 }
 
+// applyDetailFilter applies the selected detail field as the display filter and
+// reloads packets.
+func (t *TuiApp) applyDetailFilter() {
+	filter := t.details.CurrentFilter()
+	if filter == "" {
+		return
+	}
+	t.filter.SetDisplayFilter(filter)
+	t.LoadPackets(-1)
+}
+
+// prepareDetailFilter opens the prepare filter menu for the selected detail
+// field.
+func (t *TuiApp) prepareDetailFilter() {
+	filter := t.details.CurrentFilter()
+	if filter == "" {
+		return
+	}
+	t.showPrepareFilterModal(filter)
+}
+
+// hasModalPage reports whether any modal page is currently open.
+func (t *TuiApp) hasModalPage() bool {
+	if t.pages == nil {
+		return false
+	}
+	if t.pages.HasPage(errorPage) {
+		return true
+	}
+	if t.pages.HasPage(listModalPage) {
+		return true
+	}
+	return t.pages.HasPage(keybindsPage)
+}
+
 // handleInputCapture handles application-wide key presses.
 func (t *TuiApp) handleInputCapture(event *tcell.EventKey) *tcell.EventKey {
-	// Let the error modal and prepare filter menu handle all keys while visible.
-	if t.pages != nil && t.pages.HasPage(errorPage) {
-		return event
-	}
-	if t.pages != nil && t.pages.HasPage(listModalPage) {
+	// Let modals handle all keys while visible.
+	if t.hasModalPage() {
 		return event
 	}
 
 	switch event.Key() {
 	case tcell.KeyTab:
-		switch t.GetFocus() {
-		case t.filter:
-			t.SetFocus(t.packetList)
-		case t.packetList:
-			t.SetFocus(t.details)
-		case t.details:
-			t.SetFocus(t.packetBytes)
-		case t.packetBytes:
-			t.SetFocus(t.filter)
-		}
+		t.focusNextPane()
 		return nil
 	case tcell.KeyBacktab:
-		switch t.GetFocus() {
-		case t.filter:
-			t.SetFocus(t.packetBytes)
-		case t.packetList:
-			t.SetFocus(t.filter)
-		case t.details:
-			t.SetFocus(t.packetList)
-		case t.packetBytes:
-			t.SetFocus(t.details)
-		}
+		t.focusPreviousPane()
 		return nil
 	}
 
@@ -104,9 +118,40 @@ func (t *TuiApp) handleInputCapture(event *tcell.EventKey) *tcell.EventKey {
 	case '3':
 		// 3 focuses the 'Packets Bytes' pane.
 		t.SetFocus(t.packetBytes)
+	case '?':
+		// ? opens the keybinds popup.
+		t.showKeybindsModal()
 	default:
 		return event
 	}
 
 	return nil
+}
+
+// focusNextPane focuses the pane after the currently focused pane.
+func (t *TuiApp) focusNextPane() {
+	switch t.GetFocus() {
+	case t.filter:
+		t.SetFocus(t.packetList)
+	case t.packetList:
+		t.SetFocus(t.details)
+	case t.details:
+		t.SetFocus(t.packetBytes)
+	case t.packetBytes:
+		t.SetFocus(t.filter)
+	}
+}
+
+// focusPreviousPane focuses the pane before the currently focused pane.
+func (t *TuiApp) focusPreviousPane() {
+	switch t.GetFocus() {
+	case t.filter:
+		t.SetFocus(t.packetBytes)
+	case t.packetList:
+		t.SetFocus(t.filter)
+	case t.details:
+		t.SetFocus(t.packetList)
+	case t.packetBytes:
+		t.SetFocus(t.details)
+	}
 }

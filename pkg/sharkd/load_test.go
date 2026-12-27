@@ -51,69 +51,68 @@ func TestLoad(t *testing.T) {
 	}
 }
 
-// TestLoadInvalidParams checks that an invalid params error is returned.
-func TestLoadInvalidParams(t *testing.T) {
+// TestLoadError checks that sharkd RPC errors are returned as *Error.
+func TestLoadError(t *testing.T) {
 	t.Parallel()
 
-	client := newTestClient(t, &bytes.Buffer{}, `
-			{
+	tests := []struct {
+		name     string
+		response string
+		file     string
+		code     ErrorCode
+		message  string
+	}{
+		{
+			name: "invalid params",
+			response: `{
 				"jsonrpc": "2.0",
 				"id": 1,
 				"error": {
 					"code": -32602,
 					"message": "Invalid params"
 				}
-			}
-		`)
-
-	response, err := client.Load("bad.pcap")
-	if err == nil {
-		t.Fatal("Load() error = nil, want error")
-	}
-	if response == nil || response.Error == nil {
-		t.Fatalf("Load() response = %#v, want response with error", response)
-	}
-	if response.Error.Code != ErrorCodeInvalidParams {
-		t.Fatalf("error code = %d, want %d", response.Error.Code, ErrorCodeInvalidParams)
-	}
-	if response.Error.Message != "Invalid params" {
-		t.Fatalf("error message = %q, want %q", response.Error.Message, "Invalid params")
-	}
-	if _, ok := errors.AsType[*Error](err); !ok {
-		t.Fatalf("Load() error = %T, want *Error", err)
-	}
-}
-
-// TestLoadRPCError checks that a sharkd RPC error is returned as an *Error.
-func TestLoadRPCError(t *testing.T) {
-	t.Parallel()
-
-	client := newTestClient(t, &bytes.Buffer{}, `
-			{
+			}`,
+			file:    "bad.pcap",
+			code:    ErrorCodeInvalidParams,
+			message: "Invalid params",
+		},
+		{
+			name: "rpc error",
+			response: `{
 				"jsonrpc": "2.0",
 				"id": 1,
 				"error": {
 					"code": -2001,
 					"message": "Unable to open the file"
 				}
+			}`,
+			file:    "missing.pcap",
+			code:    ErrorCode(-2001),
+			message: "Unable to open the file",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			client := newTestClient(t, &bytes.Buffer{}, tt.response)
+			response, err := client.Load(tt.file)
+			if err == nil {
+				t.Fatal("Load() error = nil, want error")
 			}
-		`)
-
-	response, err := client.Load("missing.pcap")
-	if err == nil {
-		t.Fatal("Load() error = nil, want error")
-	}
-	if response == nil || response.Error == nil {
-		t.Fatalf("Load() response = %#v, want response with error", response)
-	}
-	if response.Error.Code != ErrorCode(-2001) {
-		t.Fatalf("error code = %d, want -2001", response.Error.Code)
-	}
-	if response.Error.Message != "Unable to open the file" {
-		t.Fatalf("error message = %q, want %q", response.Error.Message, "Unable to open the file")
-	}
-
-	if _, ok := errors.AsType[*Error](err); !ok {
-		t.Fatalf("Load() error = %T, want *Error", err)
+			if response == nil || response.Error == nil {
+				t.Fatalf("Load() response = %#v, want response with error", response)
+			}
+			if response.Error.Code != tt.code {
+				t.Fatalf("error code = %d, want %d", response.Error.Code, tt.code)
+			}
+			if response.Error.Message != tt.message {
+				t.Fatalf("error message = %q, want %q", response.Error.Message, tt.message)
+			}
+			if _, ok := errors.AsType[*Error](err); !ok {
+				t.Fatalf("Load() error = %T, want *Error", err)
+			}
+		})
 	}
 }

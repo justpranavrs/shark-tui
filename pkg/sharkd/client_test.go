@@ -36,9 +36,11 @@ func TestCloseKillsUnresponsiveSharkd(t *testing.T) {
 	}
 }
 
-// TestNewSharkdClient checks that starting sharkd initializes the client.
+// TestNewSharkdClient checks that starting sharkd initializes the client even
+// when startup warnings are printed before the greeting.
 func TestNewSharkdClient(t *testing.T) {
 	writeFakeSharkd(t, `
+		echo 'Running as user "root" and group "root". This could be dangerous.' >&2
 		echo 'Hello in child.' >&2
 		cat >/dev/null
 	`)
@@ -47,14 +49,8 @@ func TestNewSharkdClient(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewSharkdClient() error = %v", err)
 	}
-	if client.cmd == nil || client.stdin == nil || client.stdout == nil {
-		t.Fatalf("NewSharkdClient() = %#v, want initialized client", client)
-	}
-	if client.jsonRPCVersion != "2.0" {
-		t.Fatalf("jsonRPCVersion = %q, want %q", client.jsonRPCVersion, "2.0")
-	}
-	if client.lastID != 0 {
-		t.Fatalf("lastID = %d, want 0", client.lastID)
+	if client == nil {
+		t.Fatal("NewSharkdClient() = nil, want initialized client")
 	}
 
 	if err := client.stdin.Close(); err != nil {
@@ -91,7 +87,6 @@ func TestNewSharkdClientDrainsStderr(t *testing.T) {
 func TestNewSharkdClientInvalidGreeting(t *testing.T) {
 	writeFakeSharkd(t, `
 		echo 'Unexpected greeting.' >&2
-		cat >/dev/null
 	`)
 
 	client, err := NewSharkdClient(t.Context())

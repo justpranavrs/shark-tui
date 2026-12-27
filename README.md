@@ -53,6 +53,7 @@ When the filter input is not focused:
 - `1` — focus the packet list
 - `2` — focus the packet details pane
 - `3` — focus the packet bytes pane
+- `?` — open the keybinds popup
 
 ### Filter Input
 
@@ -69,6 +70,7 @@ While the filter input is focused:
 
 When the packet list pane is focused:
 
+- `Enter` — focus the packet details pane
 - `S` — open the follower stream picker for the selected packet and apply the chosen stream filter
 
 ### Packet Details

@@ -82,19 +82,20 @@ func NewSharkdClient(ctx context.Context) (*SharkdClient, error) {
 		return nil, fmt.Errorf("start sharkd: %w", err)
 	}
 
-	// sharkd writes its greeting to stderr. Read one buffered line to confirm
+	// sharkd writes its greeting to stderr, possibly preceded by startup
+	// warnings such as running as root. Read lines until the greeting confirms
 	// the process started before sending any JSON-RPC requests.
 	stderrReader := bufio.NewReader(stderr)
-	greeting, err := stderrReader.ReadString('\n')
-	if err != nil {
-		_ = cmd.Process.Kill()
-		_ = cmd.Wait()
-		return nil, fmt.Errorf("read sharkd greeting: %w", err)
-	}
-	if strings.TrimSuffix(greeting, "\n") != SharkdGreeting {
-		_ = cmd.Process.Kill()
-		_ = cmd.Wait()
-		return nil, fmt.Errorf("unexpected sharkd greeting: %q", greeting)
+	for {
+		line, err := stderrReader.ReadString('\n')
+		if err != nil {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+			return nil, fmt.Errorf("read sharkd greeting: %w", err)
+		}
+		if strings.TrimSpace(line) == SharkdGreeting {
+			break
+		}
 	}
 
 	// TODO: Forward sharkd stderr to a logger instead of discarding it.

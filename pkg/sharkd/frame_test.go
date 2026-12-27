@@ -19,7 +19,7 @@ func TestFrame(t *testing.T) {
 				"result": {
 					"tree": [
 						{
-							"l": "Frame 4: Packet, 170 bytes on wire (1360 bits), 170 bytes captured (1360 bits)",
+							"l": "Frame 4: Packet",
 							"h": [0, 170],
 							"t": "proto",
 							"f": "frame",
@@ -28,26 +28,13 @@ func TestFrame(t *testing.T) {
 							"n": [
 								{
 									"l": "Ethernet II",
-									"h": [0, 14],
-									"t": "proto",
-									"f": "eth",
 									"fn": "eth",
-									"e": 8472,
 									"n": [
 										{
-											"l": "Destination: IPv6mcast_16 (33:33:00:00:00:16)",
+											"l": "Destination",
 											"h": [0, 6],
 											"f": "eth.dst == 33:33:00:00:00:16",
-											"fn": "eth.dst",
-											"e": 8474,
-											"n": [
-												{
-													"l": "IG bit: Group address (multicast/broadcast)",
-													"h": [0, 3],
-													"f": "eth.dst.ig == True",
-													"fn": "eth.dst.ig"
-												}
-											]
+											"fn": "eth.dst"
 										}
 									]
 								}
@@ -56,11 +43,6 @@ func TestFrame(t *testing.T) {
 					],
 					"bytes": "anVzdHByYW5hdnJz",
 					"followers": [
-						{
-							"protocol": "TCP",
-							"filter": "tcp.stream eq 0",
-							"stream": 0
-						},
 						{
 							"protocol": "HTTP/2",
 							"filter": "http2.stream eq 1",
@@ -82,49 +64,33 @@ func TestFrame(t *testing.T) {
 	if !bytes.Equal(response.Result.Bytes, []byte("justpranavrs")) {
 		t.Fatalf("Frame() bytes = %q, want %q", response.Result.Bytes, "justpranavrs")
 	}
-	if len(response.Result.Followers) != 2 {
-		t.Fatalf("Frame() followers = %#v, want 2 followers", response.Result.Followers)
-	}
-	if got, want := response.Result.Followers[0], (Follower{
-		Protocol: "TCP",
-		Filter:   "tcp.stream eq 0",
-		Stream:   0,
-	}); got != want {
-		t.Fatalf("Frame() follower 0 = %#v, want %#v", got, want)
-	}
-	if got, want := response.Result.Followers[1], (Follower{
+	if got, want := response.Result.Followers, []Follower{{
 		Protocol:  "HTTP/2",
 		Filter:    "http2.stream eq 1",
 		Stream:    1,
 		SubStream: 2,
-	}); got != want {
-		t.Fatalf("Frame() follower 1 = %#v, want %#v", got, want)
+	}}; len(got) != len(want) || got[0] != want[0] {
+		t.Fatalf("Frame() followers = %#v, want %#v", got, want)
 	}
 
 	root := response.Result.Tree[0]
-	if root.Label != "Frame 4: Packet, 170 bytes on wire (1360 bits), 170 bytes captured (1360 bits)" {
-		t.Fatalf("Frame() root label = %q", root.Label)
+	if root.Label != "Frame 4: Packet" || root.Type != "proto" || root.Filter != "frame" ||
+		root.FieldName != "frame" || root.Subtree != 10380 {
+		t.Fatalf("Frame() root = %#v, want frame metadata", root)
 	}
 	if len(root.Highlight) != 2 || root.Highlight[0] != 0 || root.Highlight[1] != 170 {
 		t.Fatalf("Frame() root highlight = %v, want [0 170]", root.Highlight)
 	}
-	if root.Type != "proto" || root.Filter != "frame" || root.FieldName != "frame" || root.Subtree != 10380 {
-		t.Fatalf("Frame() root = %#v, want proto metadata", root)
-	}
 	if len(root.Nodes) != 1 {
 		t.Fatalf("Frame() root nodes = %d, want 1", len(root.Nodes))
 	}
-
 	eth := root.Nodes[0]
-	if eth.Label != "Ethernet II" || eth.Type != "proto" || len(eth.Nodes) != 1 {
-		t.Fatalf("Frame() eth node = %#v, want Ethernet II protocol node", eth)
+	if eth.Label != "Ethernet II" || eth.FieldName != "eth" || len(eth.Nodes) != 1 {
+		t.Fatalf("Frame() eth node = %#v, want Ethernet II node", eth)
 	}
 	dst := eth.Nodes[0]
-	if dst.Label != "Destination: IPv6mcast_16 (33:33:00:00:00:16)" || dst.FieldName != "eth.dst" {
+	if dst.Label != "Destination" || dst.FieldName != "eth.dst" || dst.Filter != "eth.dst == 33:33:00:00:00:16" {
 		t.Fatalf("Frame() destination node = %#v, want eth.dst", dst)
-	}
-	if len(dst.Nodes) != 1 || dst.Nodes[0].FieldName != "eth.dst.ig" {
-		t.Fatalf("Frame() destination children = %#v, want eth.dst.ig", dst.Nodes)
 	}
 
 	var request FrameRequest

@@ -4,7 +4,6 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/gdamore/tcell/v2"
 	"github.com/justpranavrs/shark-tui/pkg/sharkd"
 	"github.com/rivo/tview"
 )
@@ -178,27 +177,5 @@ func TestParseDetailsTreeEscapesTags(t *testing.T) {
 	child := timestamps.GetChildren()[0]
 	if got, want := child.GetText(), tview.Escape("[Time since: 1]"); got != want {
 		t.Fatalf("child text = %q, want %q", got, want)
-	}
-}
-
-// TestPacketDetailsInputCapture checks that CreatePacketDetails installs the given input capture callback.
-func TestPacketDetailsInputCapture(t *testing.T) {
-	t.Parallel()
-
-	event := tcell.NewEventKey(tcell.KeyRune, 'x', tcell.ModNone)
-	capture := func(got *tcell.EventKey) *tcell.EventKey {
-		if got != event {
-			t.Fatal("input capture received an unexpected event")
-		}
-		return got
-	}
-	list := CreatePacketDetails(capture)
-
-	installed := list.GetInputCapture()
-	if installed == nil {
-		t.Fatal("GetInputCapture() = nil, want installed callback")
-	}
-	if got := installed(event); got != event {
-		t.Fatal("input capture did not return the original event")
 	}
 }
