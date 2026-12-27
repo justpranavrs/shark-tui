@@ -2,6 +2,8 @@
 
 A terminal user interface (TUI) for Wireshark, built in Go backed by `sharkd` as its primary backend.
 
+[Demo](https://github.com/user-attachments/assets/f3fb4548-39d4-49f4-bf4a-973112677015)
+
 ## About
 
 `shark-tui` provides a terminal-based interface for inspecting network packets.
