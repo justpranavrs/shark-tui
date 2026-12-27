@@ -13,8 +13,8 @@ type PacketDetails struct {
 	// expanded stores whether the node corresponding to subtree index is expanded
 	expanded map[int]bool
 
-	// lastSubtree represents the previous subtree index before focus was lost.
-	lastSubtree int
+	// lastFieldName represents the previous field name before focus was lost.
+	lastFieldName string
 }
 
 // CreatePacketDetails returns a new packet details pane.
@@ -28,9 +28,12 @@ func CreatePacketDetails(onInputCapture func(event *tcell.EventKey) *tcell.Event
 	details.SetTitleAlign(tview.AlignLeft)
 	details.SetGraphics(false)
 	details.SetInputCapture(onInputCapture)
+
+	// Remembers the last field name to populate with the selected node.
 	details.SetBlurFunc(func() {
-		if details.CurrentReference() != nil {
-			details.lastSubtree = details.CurrentReference().Subtree
+		ref := details.CurrentReference()
+		if ref != nil && ref.FieldName != "" {
+			details.lastFieldName = ref.FieldName
 		}
 	})
 
@@ -139,7 +142,7 @@ func (pd *PacketDetails) processDetailsNodes(details []sharkd.FrameTreeNode, par
 
 		// If the subtree index matches from when it lost focus,
 		// select the current node.
-		if pd.lastSubtree == detail.Subtree {
+		if pd.lastFieldName == detail.FieldName {
 			pd.SetCurrentNode(node)
 		}
 
