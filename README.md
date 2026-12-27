@@ -10,6 +10,8 @@ A terminal user interface (TUI) for Wireshark, built in Go backed by `sharkd` as
 It uses `sharkd` as its analysis backend for loading files, filtering packets, and retrieving packet details and bytes.
 `dumpcap` is used as the capture backend for listing interfaces and live capture.
 
+> NOTE: Live capture is not yet implemented in the current version of tfin.
+
 ## Requirements
 
 - Go 1.27+

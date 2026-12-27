@@ -71,7 +71,7 @@ func NewTuiApplication(ctx context.Context, filename, displayFilter string) (*Tu
 	}
 
 	tuiApp := &TuiApp{
-		Application: tview.NewApplication(),
+		Application: tview.NewApplication().EnableMouse(true),
 		ctx:         ctx,
 		client:      client,
 	}

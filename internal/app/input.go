@@ -70,6 +70,7 @@ func (t *TuiApp) applyDetailFilter() {
 	}
 	t.filter.SetDisplayFilter(filter)
 	t.LoadPackets(-1)
+	t.SetFocus(t.packetList)
 }
 
 // prepareDetailFilter opens the prepare filter menu for the selected detail

@@ -116,6 +116,37 @@ func CreatePacketList(onInputCapture func(event *tcell.EventKey) *tcell.EventKey
 		list.onSelectChange(row - 1)
 	})
 
+	// Grab the mouse event and update selection for table as a MouseScrollDown event is found
+	list.SetMouseCapture(func(action tview.MouseAction, event *tcell.EventMouse) (tview.MouseAction, *tcell.EventMouse) {
+		if event == nil {
+			return action, event
+		}
+
+		// Only capture mouse events which lie inside the bounding box of the table.
+		x, y, w, h := list.GetInnerRect()
+		mX, mY := event.Position()
+		if mX < x || mX >= x+w || mY < y || mY >= y+h {
+			return action, event
+		}
+
+		var key *tcell.EventKey
+
+		// Forward the actions of mouse scrolling to the keyboard input handler.
+		switch action {
+		case tview.MouseScrollDown:
+			key = tcell.NewEventKey(tcell.KeyDown, 0, tcell.ModNone)
+		case tview.MouseScrollUp:
+			key = tcell.NewEventKey(tcell.KeyUp, 0, tcell.ModNone)
+		default:
+			return action, event
+		}
+
+		if handler := list.InputHandler(); handler != nil {
+			handler(key, func(tview.Primitive) {})
+		}
+		return tview.MouseConsumed, nil
+	})
+
 	return list
 }
 
