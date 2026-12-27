@@ -58,7 +58,7 @@ func newTestTuiAppWithFollowers(t *testing.T, followers []sharkd.Follower) *TuiA
 	// One packet is enough to open the follower picker from the list.
 	tuiApp.packets = []dto.Packet{
 		{
-			Info:      dto.PacketInfo{"1", "first"},
+			Info:      sharkd.Frame{Columns: []string{"1", "first"}},
 			Followers: followers,
 		},
 	}

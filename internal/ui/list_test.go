@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/justpranavrs/tfin/internal/dto"
+	"github.com/justpranavrs/tfin/pkg/sharkd"
 )
 
 // TestPacketListContentPopulate checks that content exposes the header and packet cells.
@@ -13,8 +14,8 @@ func TestPacketListContentPopulate(t *testing.T) {
 	columns := []string{"No.", "Time", "Source", "Destination", "Protocol", "Length", "Info"}
 	content := &PacketListContent{}
 	content.Populate([]dto.Packet{
-		{Info: dto.PacketInfo{"1", "0.1", "10.0.0.1", "10.0.0.2", "TCP", "60", "first packet"}},
-		{Info: dto.PacketInfo{"2", "0.2", "10.0.0.2", "10.0.0.1", "UDP", "40"}},
+		{Info: sharkd.Frame{Columns: []string{"1", "0.1", "10.0.0.1", "10.0.0.2", "TCP", "60", "first packet"}}},
+		{Info: sharkd.Frame{Columns: []string{"2", "0.2", "10.0.0.2", "10.0.0.1", "UDP", "40"}}},
 	}, columns)
 
 	if got, want := content.GetRowCount(), 3; got != want {
@@ -46,15 +47,15 @@ func TestPacketListContentPopulateReusesCells(t *testing.T) {
 	columns := []string{"No.", "Time", "Source", "Destination", "Protocol", "Length", "Info"}
 	content := &PacketListContent{}
 	content.Populate([]dto.Packet{
-		{Info: dto.PacketInfo{"1", "0.1", "10.0.0.1", "10.0.0.2", "TCP", "60", "first packet"}},
-		{Info: dto.PacketInfo{"2", "0.2", "10.0.0.2", "10.0.0.1", "UDP", "40", "second packet"}},
+		{Info: sharkd.Frame{Columns: []string{"1", "0.1", "10.0.0.1", "10.0.0.2", "TCP", "60", "first packet"}}},
+		{Info: sharkd.Frame{Columns: []string{"2", "0.2", "10.0.0.2", "10.0.0.1", "UDP", "40", "second packet"}}},
 	}, columns)
 
 	headerCell := content.GetCell(0, 0)
 	rowCell := content.GetCell(1, 0)
 
 	content.Populate([]dto.Packet{
-		{Info: dto.PacketInfo{"9", "0.9", "10.0.0.3", "10.0.0.4", "ICMP", "84", "updated packet"}},
+		{Info: sharkd.Frame{Columns: []string{"9", "0.9", "10.0.0.3", "10.0.0.4", "ICMP", "84", "updated packet"}}},
 	}, columns)
 
 	// Cached cells means that the cell object was never replaced, but just the text inside the cell object.
@@ -78,7 +79,7 @@ func TestPacketListPopulate(t *testing.T) {
 
 	list := CreatePacketList(nil, nil)
 	list.Populate(
-		[]dto.Packet{{Info: dto.PacketInfo{"1", "first"}}},
+		[]dto.Packet{{Info: sharkd.Frame{Columns: []string{"1", "first"}}}},
 		[]string{"No.", "Info"},
 	)
 

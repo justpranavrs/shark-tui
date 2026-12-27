@@ -3,6 +3,7 @@ package ui
 import (
 	"github.com/gdamore/tcell/v2"
 	"github.com/justpranavrs/tfin/internal/dto"
+	"github.com/justpranavrs/tfin/pkg/sharkd"
 	"github.com/rivo/tview"
 )
 
@@ -83,9 +84,9 @@ func (c *PacketListContent) resize(rowCount, columnCount int) {
 
 // packetValues returns the packet list values for a packet, padded with empty
 // strings to fill the given number of columns.
-func packetValues(packet dto.PacketInfo, columnCount int) []string {
+func packetValues(packet sharkd.Frame, columnCount int) []string {
 	values := make([]string, columnCount)
-	copy(values, packet)
+	copy(values, packet.Columns)
 
 	return values
 }

@@ -31,7 +31,7 @@ func ReadPackets(ctx context.Context, client *sharkd.SharkdClient, displayFilter
 	packets := make([]dto.Packet, len(response.Result))
 	frameIDs := make([]int, len(response.Result))
 	for i, frame := range response.Result {
-		packets[i] = dto.Packet{Info: frame.Columns}
+		packets[i] = dto.Packet{Info: frame}
 		frameIDs[i] = frame.Num
 	}
 

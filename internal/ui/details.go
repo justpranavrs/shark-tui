@@ -93,17 +93,27 @@ func processDetailsNodes(details []sharkd.FrameTreeNode, parent *tview.TreeNode)
 	for _, detail := range details {
 		// tview treats [...] as style tags, so escape labels before rendering.
 		label := tview.Escape(detail.Label)
-		if len(detail.Nodes) > 0 {
-			label = "[+] " + label
-		}
+		isParent := len(detail.Nodes) > 0
 
 		node := tview.NewTreeNode(label)
+		if isParent {
+			node.SetText(tview.Escape("[+] ") + label)
+		}
+
 		node.SetReference(&detailReference{
 			FrameTreeNode: detail,
 			parent:        parent,
 		})
 		node.SetSelectedFunc(func() {
+			if !isParent {
+				return
+			}
 			node.SetExpanded(!node.IsExpanded())
+			prefix := "[+] "
+			if node.IsExpanded() {
+				prefix = "[-] "
+			}
+			node.SetText(tview.Escape(prefix) + label)
 		})
 		if len(detail.Nodes) > 0 {
 			node.SetExpanded(false)
