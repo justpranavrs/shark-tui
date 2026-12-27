@@ -53,19 +53,20 @@ When the filter input is not focused:
 - `1` — focus the packet list
 - `2` — focus the packet details pane
 - `3` — focus the packet bytes pane
+- `Tab` — move focus to the next pane
+- `Shift+Tab` — move focus to the previous pane
 - `z` — toggle fullscreen for the focused pane
+- `L` — switch to the next layout
 - `?` — open the keybinds popup
+
+> `Tab` and `Shift+Tab` cycle through the packet panes only. Use `/` to reach the filter input.
 
 ### Filter Input
 
 While the filter input is focused:
 
-- `Enter` — apply the display filter and focus the packet list
-
-### Navigation
-
-- `Tab` — move focus to the next pane
-- `Shift+Tab` — move focus to the previous pane
+- `Enter` — apply the display filter and return to the previous pane
+- `Tab` — return to the previous pane without applying the filter
 
 ### Packet List
 

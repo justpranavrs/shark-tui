@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 
+	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 )
 
@@ -16,7 +17,7 @@ const (
 func (t *TuiApp) showListModal(title string, options []string, onSelect func(index int)) {
 	previousFocus := t.GetFocus()
 	onClose := func() {
-		t.pages.RemovePage(listModalPage)
+		t.root.RemovePage(listModalPage)
 		t.Application.SetFocus(previousFocus)
 	}
 
@@ -38,7 +39,17 @@ func (t *TuiApp) showListModal(title string, options []string, onSelect func(ind
 		SetRows(0, len(options)+2, 0).
 		AddItem(list, 1, 1, 1, 1, 0, 0, true)
 
-	t.pages.AddPage(listModalPage, grid, true, true)
+	// Capture keys at the grid level so q closes the popup regardless of
+	// which list currently has focus.
+	grid.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
+		if event.Key() == tcell.KeyRune && event.Rune() == 'q' {
+			onClose()
+			return nil
+		}
+		return event
+	})
+
+	t.root.AddPage(listModalPage, grid, true, true)
 }
 
 // showErrorModal displays err in a modal dialog over the main layout.
@@ -48,9 +59,9 @@ func (t *TuiApp) showErrorModal(err error) {
 		SetText(fmt.Sprintf("Error: %v", err)).
 		AddButtons([]string{"OK"}).
 		SetDoneFunc(func(int, string) {
-			t.pages.RemovePage(errorPage)
+			t.root.RemovePage(errorPage)
 			t.Application.SetFocus(previousFocus)
 		})
 
-	t.pages.AddPage(errorPage, modal, true, true)
+	t.root.AddPage(errorPage, modal, true, true)
 }

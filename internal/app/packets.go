@@ -126,7 +126,6 @@ func (t *TuiApp) LoadPackets(index int) {
 				t.details.Clear()
 				t.packetBytes.Clear()
 			}
-			t.SetFocus(t.packetList)
 			t.isLoading = false
 		})
 	})

@@ -25,9 +25,20 @@ func keybindLabel(binding keybind) string {
 func (t *TuiApp) currentPaneKeybinds() (string, []keybind) {
 	switch t.GetFocus() {
 	case t.filter:
-		return "Filter Input", nil
+		return "Filter Input", []keybind{
+			{
+				key:         "Tab",
+				description: "return to the previous pane",
+				action:      func() { t.SetFocus(t.previousPane) },
+			},
+		}
 	case t.packetList:
 		return "Packet List", []keybind{
+			{
+				key:         "Enter",
+				description: "focus the packet details pane",
+				action:      func() { t.SetFocus(t.details) },
+			},
 			{
 				key:         "S",
 				description: "follow a stream from the selected packet",
@@ -98,6 +109,11 @@ func (t *TuiApp) globalKeybinds() []keybind {
 			action:      t.toggleFullscreen,
 		},
 		{
+			key:         "L",
+			description: "switch to the next layout",
+			action:      t.switchLayout,
+		},
+		{
 			key:         "?",
 			description: "show the keybinds popup",
 			action:      t.showKeybindsModal,
@@ -108,14 +124,14 @@ func (t *TuiApp) globalKeybinds() []keybind {
 // showKeybindsModal displays the focused pane's shortcuts above the global
 // shortcuts. Selecting a shortcut closes the popup and applies its action.
 func (t *TuiApp) showKeybindsModal() {
-	if t.pages == nil {
+	if t.root == nil {
 		return
 	}
 
 	// Remember which pane opened the popup so closing it restores focus.
 	previousFocus := t.GetFocus()
 	onClose := func() {
-		t.pages.RemovePage(keybindsPage)
+		t.root.RemovePage(keybindsPage)
 		t.Application.SetFocus(previousFocus)
 	}
 
@@ -202,5 +218,5 @@ func (t *TuiApp) showKeybindsModal() {
 		return event
 	})
 
-	t.pages.AddPage(keybindsPage, grid, true, true)
+	t.root.AddPage(keybindsPage, grid, true, true)
 }

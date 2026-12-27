@@ -6,39 +6,24 @@ import (
 )
 
 // FilterInput is the widget for the filter box where packet display filters
-// reside. It stores the applied display filter and calls onEnter when Enter is
-// pressed.
+// reside. It stores the applied display filter.
 type FilterInput struct {
 	*tview.InputField
 
 	displayFilter string
-	onEnter       func()
 }
 
 // CreateFilterInput returns a new filter box for packet display filters.
-func CreateFilterInput(onEnter func()) *FilterInput {
+func CreateFilterInput(onInputCapture func(event *tcell.EventKey) *tcell.EventKey) *FilterInput {
 	filter := &FilterInput{
 		InputField: tview.NewInputField().SetLabel(""),
-		onEnter:    onEnter,
 	}
 	filter.SetBorder(true)
 	filter.SetTitle("Filter")
 	filter.SetTitleAlign(tview.AlignLeft)
-	filter.SetDoneFunc(filter.handleDone)
+	filter.SetInputCapture(onInputCapture)
 
 	return filter
-}
-
-// handleDone handles keys which finish editing the filter input.
-func (fi *FilterInput) handleDone(key tcell.Key) {
-	if key != tcell.KeyEnter {
-		return
-	}
-
-	fi.displayFilter = fi.GetText()
-	if fi.onEnter != nil {
-		fi.onEnter()
-	}
 }
 
 // DisplayFilter returns the display filter applied on the last Enter press.

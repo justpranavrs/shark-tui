@@ -49,9 +49,9 @@ func TestShowFollowerModalAppliesSelectedFollower(t *testing.T) {
 
 	tuiApp.showFollowerModal(0)
 
-	grid, ok := tuiApp.pages.GetPage(listModalPage).(*tview.Grid)
+	grid, ok := tuiApp.root.GetPage(listModalPage).(*tview.Grid)
 	if !ok {
-		t.Fatalf("list modal page = %T, want *tview.Grid", tuiApp.pages.GetPage(listModalPage))
+		t.Fatalf("list modal page = %T, want *tview.Grid", tuiApp.root.GetPage(listModalPage))
 	}
 	var list *tview.List
 	grid.Focus(func(p tview.Primitive) {
@@ -68,7 +68,7 @@ func TestShowFollowerModalAppliesSelectedFollower(t *testing.T) {
 	if got, want := tuiApp.filter.DisplayFilter(), "http2.stream eq 1"; got != want {
 		t.Fatalf("DisplayFilter() = %q, want %q", got, want)
 	}
-	if tuiApp.pages.HasPage(listModalPage) {
+	if tuiApp.root.HasPage(listModalPage) {
 		t.Fatal("selecting a follower did not close the modal")
 	}
 }

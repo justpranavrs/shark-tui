@@ -31,7 +31,7 @@ func TestHandlePacketListInputCapture(t *testing.T) {
 	if remaining := tuiApp.handlePacketListInputCapture(stream); remaining != nil {
 		t.Fatal("handlePacketListInputCapture(S) = event, want nil")
 	}
-	if !tuiApp.pages.HasPage(listModalPage) {
+	if !tuiApp.root.HasPage(listModalPage) {
 		t.Fatal("handlePacketListInputCapture(S) did not open the follower modal")
 	}
 

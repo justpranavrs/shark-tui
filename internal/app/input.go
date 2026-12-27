@@ -2,6 +2,21 @@ package app
 
 import "github.com/gdamore/tcell/v2"
 
+// handleFilterInputCapture handles keys pressed while the filter is focused.
+func (t *TuiApp) handleFilterInputCapture(event *tcell.EventKey) *tcell.EventKey {
+	switch event.Key() {
+	case tcell.KeyEnter:
+		t.filter.SetDisplayFilter(t.filter.GetText())
+		t.LoadPackets(-1)
+		t.SetFocus(t.previousPane)
+	case tcell.KeyTab:
+		t.SetFocus(t.previousPane)
+	default:
+		return event
+	}
+	return nil
+}
+
 // handlePacketListInputCapture handles keys pressed while the packet list pane
 // is focused.
 func (t *TuiApp) handlePacketListInputCapture(event *tcell.EventKey) *tcell.EventKey {
@@ -69,22 +84,28 @@ func (t *TuiApp) prepareDetailFilter() {
 
 // hasModalPage reports whether any modal page is currently open.
 func (t *TuiApp) hasModalPage() bool {
-	if t.pages == nil {
+	if t.root == nil {
 		return false
 	}
-	if t.pages.HasPage(errorPage) {
+	if t.root.HasPage(errorPage) {
 		return true
 	}
-	if t.pages.HasPage(listModalPage) {
+	if t.root.HasPage(listModalPage) {
 		return true
 	}
-	return t.pages.HasPage(keybindsPage)
+	return t.root.HasPage(keybindsPage)
 }
 
 // handleInputCapture handles application-wide key presses.
+// All key events will be directed down hierarchy if not caught by the above parent primitives.
 func (t *TuiApp) handleInputCapture(event *tcell.EventKey) *tcell.EventKey {
 	// Let modals handle all keys while visible.
 	if t.hasModalPage() {
+		return event
+	}
+
+	// While the filter input is focused, let all keys through for typing.
+	if t.GetFocus() == t.filter {
 		return event
 	}
 
@@ -95,11 +116,6 @@ func (t *TuiApp) handleInputCapture(event *tcell.EventKey) *tcell.EventKey {
 	case tcell.KeyBacktab:
 		t.focusPreviousPane()
 		return nil
-	}
-
-	// While the filter input is focused, let all keys through for typing.
-	if t.GetFocus() == t.filter {
-		return event
 	}
 
 	switch event.Rune() {
@@ -121,6 +137,9 @@ func (t *TuiApp) handleInputCapture(event *tcell.EventKey) *tcell.EventKey {
 	case 'z':
 		// z toggles fullscreen for the focused pane.
 		t.toggleFullscreen()
+	case 'L':
+		// L toggles between layouts based on the focused pane.
+		t.switchLayout()
 	case '?':
 		// ? opens the keybinds popup.
 		t.showKeybindsModal()
@@ -136,20 +155,12 @@ func (t *TuiApp) handleInputCapture(event *tcell.EventKey) *tcell.EventKey {
 // fullscreen pane and remains visible above the expanded pane.
 func (t *TuiApp) focusNextPane() {
 	switch t.GetFocus() {
-	case t.filter:
-		t.SetFocus(t.packetList)
 	case t.packetList:
 		t.SetFocus(t.details)
 	case t.details:
 		t.SetFocus(t.packetBytes)
 	case t.packetBytes:
-		if t.fullscreen {
-			// Cycle back to the first packet pane instead of focusing the
-			// filter input while fullscreen.
-			t.SetFocus(t.packetList)
-		} else {
-			t.SetFocus(t.filter)
-		}
+		t.SetFocus(t.packetList)
 	}
 }
 
@@ -158,16 +169,8 @@ func (t *TuiApp) focusNextPane() {
 // focusNextPane.
 func (t *TuiApp) focusPreviousPane() {
 	switch t.GetFocus() {
-	case t.filter:
-		t.SetFocus(t.packetBytes)
 	case t.packetList:
-		if t.fullscreen {
-			// Cycle back to the last packet pane instead of focusing the
-			// filter input while fullscreen.
-			t.SetFocus(t.packetBytes)
-		} else {
-			t.SetFocus(t.filter)
-		}
+		t.SetFocus(t.packetBytes)
 	case t.details:
 		t.SetFocus(t.packetList)
 	case t.packetBytes:
