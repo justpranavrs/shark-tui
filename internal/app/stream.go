@@ -3,7 +3,7 @@ package app
 import (
 	"fmt"
 
-	"github.com/justpranavrs/shark-tui/pkg/sharkd"
+	"github.com/justpranavrs/tfin/pkg/sharkd"
 )
 
 // showFollowerModal displays the available follower streams for the packet at

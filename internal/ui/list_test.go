@@ -3,7 +3,7 @@ package ui
 import (
 	"testing"
 
-	"github.com/justpranavrs/shark-tui/internal/dto"
+	"github.com/justpranavrs/tfin/internal/dto"
 )
 
 // TestPacketListContentPopulate checks that content exposes the header and packet cells.

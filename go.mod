@@ -1,4 +1,4 @@
-module github.com/justpranavrs/shark-tui
+module github.com/justpranavrs/tfin
 
 go 1.27.5
 

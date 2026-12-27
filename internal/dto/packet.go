@@ -1,6 +1,6 @@
 package dto
 
-import "github.com/justpranavrs/shark-tui/pkg/sharkd"
+import "github.com/justpranavrs/tfin/pkg/sharkd"
 
 // PacketInfo holds the summary column values shown in the packet list.
 type PacketInfo = []string

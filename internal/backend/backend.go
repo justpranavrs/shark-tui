@@ -3,8 +3,8 @@ package backend
 import (
 	"context"
 
-	"github.com/justpranavrs/shark-tui/internal/dto"
-	"github.com/justpranavrs/shark-tui/pkg/sharkd"
+	"github.com/justpranavrs/tfin/internal/dto"
+	"github.com/justpranavrs/tfin/pkg/sharkd"
 )
 
 // ReadPackets retrieves packet summaries from sharkd for the given display

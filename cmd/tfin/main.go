@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/justpranavrs/shark-tui/internal/app"
-	"github.com/justpranavrs/shark-tui/internal/cli"
-	"github.com/justpranavrs/shark-tui/internal/dumpcap"
+	"github.com/justpranavrs/tfin/internal/app"
+	"github.com/justpranavrs/tfin/internal/cli"
+	"github.com/justpranavrs/tfin/internal/dumpcap"
 )
 
-// main is the entrypoint of shark. It parses CLI flags and either prints
+// main is the entrypoint of tfin. It parses CLI flags and either prints
 // help/version information or launches the TUI application.
 func main() {
 	// Creates the context which declares the lifetime of the application.
@@ -53,6 +53,6 @@ func main() {
 
 // exit prints the error and then exits the program.
 func exit(err error) {
-	fmt.Fprintf(os.Stderr, "shark: %v\n", err)
+	fmt.Fprintf(os.Stderr, "%s: %v\n", cli.ProgramName, err)
 	os.Exit(1)
 }

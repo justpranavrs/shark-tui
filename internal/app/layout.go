@@ -1,8 +1,8 @@
 package app
 
 import (
-	"github.com/justpranavrs/shark-tui/internal/config"
-	"github.com/justpranavrs/shark-tui/internal/dto"
+	"github.com/justpranavrs/tfin/internal/config"
+	"github.com/justpranavrs/tfin/internal/dto"
 	"github.com/rivo/tview"
 )
 

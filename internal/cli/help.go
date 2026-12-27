@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// SemVer is the current version of shark-tui in the semantic versioning format.
+// SemVer is the current version of tfin in the semantic versioning format.
 const SemVer = "0.0.1"
 
 // PrintUsage writes the CLI usage and flag help text to w.

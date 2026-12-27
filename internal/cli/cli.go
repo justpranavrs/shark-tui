@@ -6,9 +6,9 @@ import (
 )
 
 // ProgramName is the canonical name of the application and CLI binary.
-const ProgramName = "shark"
+const ProgramName = "tfin"
 
-// Options holds the command-line options parsed for shark.
+// Options holds the command-line options parsed for tfin.
 type Options struct {
 	// ShowVersion requests version output when -v/--version is provided.
 	ShowVersion bool
@@ -34,7 +34,7 @@ type flagDef struct {
 	stringTarget *string  // Options string field updated when the flag is present
 }
 
-// flagDefinitions returns the complete set of CLI flags supported by shark.
+// flagDefinitions returns the complete set of CLI flags supported by tfin.
 func flagDefinitions(options *Options) []flagDef {
 	return []flagDef{
 		{

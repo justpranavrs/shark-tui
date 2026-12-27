@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/justpranavrs/shark-tui/pkg/sharkd"
+	"github.com/justpranavrs/tfin/pkg/sharkd"
 	"github.com/rivo/tview"
 )
 

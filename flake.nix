@@ -1,5 +1,5 @@
 {
-  description = "Nix dev-shell for shark-tui";
+  description = "Nix dev-shell for tfin";
 
   # nixpkgs url
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";

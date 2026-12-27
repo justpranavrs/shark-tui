@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/justpranavrs/shark-tui/internal/dto"
-	"github.com/justpranavrs/shark-tui/internal/ui"
-	"github.com/justpranavrs/shark-tui/pkg/sharkd"
+	"github.com/justpranavrs/tfin/internal/dto"
+	"github.com/justpranavrs/tfin/internal/ui"
+	"github.com/justpranavrs/tfin/pkg/sharkd"
 	"github.com/rivo/tview"
 )
 

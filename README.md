@@ -1,12 +1,12 @@
-# shark-tui
+# tfin
 
 A terminal user interface (TUI) for Wireshark, built in Go backed by `sharkd` as its primary backend.
 
-[Demo](https://github.com/user-attachments/assets/f3fb4548-39d4-49f4-bf4a-973112677015)
+[Demo](https://github.com/user-attachments/assets/676c1b75-02d9-4f68-9bd1-a691ec0cd1d3)
 
 ## About
 
-`shark-tui` provides a terminal-based interface for inspecting network packets.
+`tfin` provides a terminal-based interface for inspecting network packets.
 It uses `sharkd` as its analysis backend for loading files, filtering packets, and retrieving packet details and bytes.
 `dumpcap` is used as the capture backend for listing interfaces and live capture.
 
@@ -19,20 +19,20 @@ It uses `sharkd` as its analysis backend for loading files, filtering packets, a
 ## Installation
 
 ```bash
-go install ./cmd/shark
+go install ./cmd/tfin
 ```
 
 Build:
 
 ```bash
-go build -o shark ./cmd/shark
+go build -o tfin ./cmd/tfin
 ```
 
 ## CLI
 
 ```text
 Usage:
-  shark [flags]
+  tfin [flags]
 
 A terminal user interface for Wireshark using sharkd as its primary backend.
 
