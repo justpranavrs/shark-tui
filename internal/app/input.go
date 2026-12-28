@@ -7,9 +7,12 @@ func (t *TuiApp) handleFilterInputCapture(event *tcell.EventKey) *tcell.EventKey
 	switch event.Key() {
 	case tcell.KeyEnter:
 		t.filter.SetDisplayFilter(t.filter.GetText())
+		t.resetFilterBackground()
 		t.LoadPackets(-1)
 		t.SetFocus(t.previousPane)
 	case tcell.KeyTab, tcell.KeyBacktab:
+		t.resetFilterBackground()
+		t.filter.SetText(t.filter.DisplayFilter())
 		t.SetFocus(t.previousPane)
 	default:
 		return event

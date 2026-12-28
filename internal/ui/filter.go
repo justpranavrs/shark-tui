@@ -21,6 +21,7 @@ func CreateFilterInput(onInputCapture func(event *tcell.EventKey) *tcell.EventKe
 	filter.SetBorder(true)
 	filter.SetTitle("Filter")
 	filter.SetTitleAlign(tview.AlignLeft)
+	filter.SetFieldBackgroundColor(tcell.ColorDefault)
 	filter.SetInputCapture(onInputCapture)
 
 	return filter

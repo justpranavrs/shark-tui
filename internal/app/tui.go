@@ -27,6 +27,14 @@ type TuiApp struct {
 	body *tview.Flex
 	// filter is the input for the display filter.
 	filter *ui.FilterInput
+	// filterCheck debounces filter validity checks as the filter changes.
+	filterCheck debouncer
+	// filterComplete debounces field completion requests as the filter changes.
+	filterComplete debouncer
+	// filterCompletionText is the filter text for the cached completions.
+	filterCompletionText string
+	// filterCompletions holds the completion entries for filterCompletionText.
+	filterCompletions []string
 	// packetList shows the loaded window of packets as a table.
 	packetList *ui.PacketList
 	// details shows the protocol tree of the selected packet.
@@ -90,6 +98,8 @@ func NewTuiApplication(ctx context.Context, filename, displayFilter string) (*Tu
 	tuiApp.filter = ui.CreateFilterInput(tuiApp.handleFilterInputCapture)
 	// Set the initial filter text provided by the CLI option.
 	tuiApp.filter.SetDisplayFilter(displayFilter)
+	tuiApp.filter.SetChangedFunc(tuiApp.onFilterChanged)
+	tuiApp.filter.SetAutocompleteFunc(tuiApp.onFilterAutocomplete)
 
 	// Default layout of the application.
 	tuiApp.layout = dto.Layout{
@@ -108,6 +118,8 @@ func NewTuiApplication(ctx context.Context, filename, displayFilter string) (*Tu
 // loop.
 func (t *TuiApp) Run() error {
 	defer func() {
+		t.filterCheck.stop()
+		t.filterComplete.stop()
 		_ = t.client.Close()
 	}()
 
