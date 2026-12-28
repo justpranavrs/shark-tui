@@ -9,16 +9,17 @@ import (
 
 // ReadPackets retrieves packet summaries from sharkd for the given display
 // filter with the given offset and limit before returning them as packets.
-func ReadPackets(ctx context.Context, client *sharkd.SharkdClient, displayFilter string, skip, limit int) ([]dto.Packet, error) {
+func ReadPackets(ctx context.Context, client *sharkd.SharkdClient, displayFilter string, skip, limit int, columns []sharkd.FrameColumn) ([]dto.Packet, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 
 	// Skip and limit select the window of matching frames to load.
 	response, err := client.Frames(sharkd.FramesParams{
-		Filter: displayFilter,
-		Skip:   skip,
-		Limit:  limit,
+		Filter:  displayFilter,
+		Skip:    skip,
+		Limit:   limit,
+		Columns: columns,
 	})
 	if err != nil {
 		return nil, err
@@ -54,9 +55,9 @@ func ReadPackets(ctx context.Context, client *sharkd.SharkdClient, displayFilter
 
 // ReadPacketsAsync reads packets in a goroutine and passes the result to
 // onResult when sharkd finishes.
-func ReadPacketsAsync(ctx context.Context, client *sharkd.SharkdClient, displayFilter string, skip, limit int, onResult func([]dto.Packet, error)) {
+func ReadPacketsAsync(ctx context.Context, client *sharkd.SharkdClient, displayFilter string, skip, limit int, columns []sharkd.FrameColumn, onResult func([]dto.Packet, error)) {
 	go func() {
-		packets, err := ReadPackets(ctx, client, displayFilter, skip, limit)
+		packets, err := ReadPackets(ctx, client, displayFilter, skip, limit, columns)
 		onResult(packets, err)
 	}()
 }

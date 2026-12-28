@@ -2,7 +2,7 @@ package sharkd
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
 	"io"
 	"os"
 	"os/exec"
@@ -19,11 +19,11 @@ func newTestClient(t *testing.T, requestBuf *bytes.Buffer, response string) *Sha
 
 	return &SharkdClient{
 		stdin: &jsonEncoder{
-			Encoder:     json.NewEncoder(requestBuf),
+			Encoder:     jsontext.NewEncoder(requestBuf),
 			WriteCloser: bufferWriteCloser{Buffer: requestBuf},
 		},
 		stdout: &jsonDecoder{
-			Decoder:    json.NewDecoder(stdout),
+			Decoder:    jsontext.NewDecoder(stdout),
 			ReadCloser: io.NopCloser(stdout),
 		},
 		jsonRPCVersion: "2.0",

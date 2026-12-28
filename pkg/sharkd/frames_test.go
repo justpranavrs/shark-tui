@@ -2,7 +2,7 @@ package sharkd
 
 import (
 	"bytes"
-	"encoding/json"
+	json "encoding/json/v2"
 	"testing"
 )
 
@@ -64,5 +64,62 @@ func TestFrames(t *testing.T) {
 	}
 	if request.Params.Filter != "ipv6" || request.Params.Skip != 1 || request.Params.Limit != 2 || request.Params.Refs != "1" {
 		t.Fatalf("request params = %#v, want filter, skip, limit, and refs", request.Params)
+	}
+}
+
+// TestFramesColumns checks that columns are sent as dynamic columnN params.
+func TestFramesColumns(t *testing.T) {
+	t.Parallel()
+
+	var requestBuf bytes.Buffer
+	client := newTestClient(t, &requestBuf, `
+			{
+				"jsonrpc": "2.0",
+				"id": 1,
+				"result": []
+			}
+		`)
+
+	_, err := client.Frames(FramesParams{
+		Filter: "ip",
+		Columns: []FrameColumn{
+			{Format: 32},
+			{Format: 37},
+			{Custom: "ip.addr:0"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Frames() error = %v", err)
+	}
+
+	var request struct {
+		Params struct {
+			Filter  string `json:"filter"`
+			Column0 int    `json:"column0"`
+			Column1 int    `json:"column1"`
+			Column2 string `json:"column2"`
+		} `json:"params"`
+	}
+	if err := json.Unmarshal(requestBuf.Bytes(), &request); err != nil {
+		t.Fatalf("unmarshal request: %v", err)
+	}
+	if request.Params.Filter != "ip" {
+		t.Fatalf("request filter = %q, want %q", request.Params.Filter, "ip")
+	}
+	if request.Params.Column0 != 32 || request.Params.Column1 != 37 {
+		t.Fatalf("standard columns = %d, %d, want 32, 37", request.Params.Column0, request.Params.Column1)
+	}
+	if request.Params.Column2 != "ip.addr:0" {
+		t.Fatalf("custom column = %q, want %q", request.Params.Column2, "ip.addr:0")
+	}
+}
+
+// TestFramesColumnsLimit checks that too many columns are rejected when marshaling.
+func TestFramesColumnsLimit(t *testing.T) {
+	t.Parallel()
+
+	params := FramesParams{Columns: make([]FrameColumn, maxFramesColumns+1)}
+	if _, err := json.Marshal(params); err == nil {
+		t.Fatal("Marshal(FramesParams) error = nil, want column limit error")
 	}
 }

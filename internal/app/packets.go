@@ -66,7 +66,14 @@ func (t *TuiApp) LoadPackets(index int) {
 	// dropped on the UI goroutine when they arrive.
 	currFilterCount := t.filterCount
 
-	backend.ReadPacketsAsync(t.ctx, t.client, t.filter.DisplayFilter(), skip, limit, func(packets []dto.Packet, err error) {
+	// Retrieve the columns
+	columns, err := t.columns.frameRequestColumns()
+	if err != nil {
+		t.showErrorModal(err)
+		return
+	}
+
+	backend.ReadPacketsAsync(t.ctx, t.client, t.filter.DisplayFilter(), skip, limit, columns, func(packets []dto.Packet, err error) {
 		if err != nil {
 			t.QueueUpdateDraw(func() {
 				// Ignore errors from a superseded filter or window load; the
@@ -118,7 +125,7 @@ func (t *TuiApp) LoadPackets(index int) {
 				}
 			}
 
-			t.packetList.Populate(t.packets, t.client.Columns())
+			t.packetList.Populate(t.packets, t.columns.titles())
 			if len(t.packets) > 0 {
 				// Restore the selection, adjusted for the window shift.
 				t.packetList.Select(selectedIndex, 0)

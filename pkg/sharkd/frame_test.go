@@ -2,7 +2,8 @@ package sharkd
 
 import (
 	"bytes"
-	"encoding/json"
+	"encoding/json/jsontext"
+	json "encoding/json/v2"
 	"errors"
 	"testing"
 )
@@ -157,10 +158,10 @@ func TestFrameBatch(t *testing.T) {
 		}
 	}
 
-	decoder := json.NewDecoder(bytes.NewReader(requestBuf.Bytes()))
+	decoder := jsontext.NewDecoder(bytes.NewReader(requestBuf.Bytes()))
 	for i, wantFrame := range []int{4, 5, 6} {
 		var request FrameRequest
-		if err := decoder.Decode(&request); err != nil {
+		if err := json.UnmarshalDecode(decoder, &request); err != nil {
 			t.Fatalf("decode request %d: %v", i, err)
 		}
 		if request.ID != i+1 {

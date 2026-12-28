@@ -29,12 +29,10 @@ type TuiApp struct {
 	filter *ui.FilterInput
 	// filterCheck debounces filter validity checks as the filter changes.
 	filterCheck debouncer
-	// filterComplete debounces field completion requests as the filter changes.
-	filterComplete debouncer
-	// filterCompletionToken is the filter token for the cached completions.
-	filterCompletionToken string
-	// filterCompletions holds the completion entries for filterCompletionToken.
-	filterCompletions []string
+	// filterCompletion debounces field completion requests and caches entries.
+	filterCompletion filterCompletion
+	// columns holds the packet list column state.
+	columns appColumns
 	// packetList shows the loaded window of packets as a table.
 	packetList *ui.PacketList
 	// details shows the protocol tree of the selected packet.
@@ -73,15 +71,22 @@ func NewTuiApplication(ctx context.Context, filename, displayFilter string) (*Tu
 			return nil, fmt.Errorf("load file: %w", err)
 		}
 	}
-	if _, err := client.Status(); err != nil {
+	status, err := client.Status()
+	if err != nil {
 		_ = client.Close()
 		return nil, fmt.Errorf("get status: %w", err)
+	}
+	info, err := client.Info()
+	if err != nil {
+		_ = client.Close()
+		return nil, fmt.Errorf("get info: %w", err)
 	}
 
 	tuiApp := &TuiApp{
 		Application: tview.NewApplication().EnableMouse(true),
 		ctx:         ctx,
 		client:      client,
+		columns:     newAppColumns(status.Result.ColumnInfo, info.Result.Columns),
 	}
 
 	// Create all UI components.
@@ -120,7 +125,7 @@ func NewTuiApplication(ctx context.Context, filename, displayFilter string) (*Tu
 func (t *TuiApp) Run() error {
 	defer func() {
 		t.filterCheck.stop()
-		t.filterComplete.stop()
+		t.filterCompletion.stop()
 		_ = t.client.Close()
 	}()
 

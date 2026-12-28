@@ -18,6 +18,10 @@ func (c *SharkdClient) Status() (*StatusResponse, error) {
 // StatusParams contains the parameters for a status request.
 type StatusParams struct{}
 
+// CustomColumnFormatPrefix identifies sharkd's custom column format in
+// status.column_info.
+const CustomColumnFormatPrefix = "%Cus:"
+
 // DisplayType is the display format of a packet list column.
 type DisplayType string
 

@@ -3,7 +3,8 @@ package sharkd
 import (
 	"bufio"
 	"context"
-	"encoding/json"
+	"encoding/json/jsontext"
+	json "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -24,17 +25,27 @@ type Metadata struct {
 	Columns []string
 }
 
-// jsonEncoder wraps a json.Encoder with the underlying pipe's Close method so
-// the client can close stdin on stream errors.
+// jsonEncoder wraps a jsontext.Encoder with the underlying pipe's Close method
+// so the client can close stdin on stream errors.
 type jsonEncoder struct {
-	*json.Encoder
+	*jsontext.Encoder
 	io.WriteCloser
 }
 
-// jsonDecoder wraps a json.Decoder with the underlying pipe's Close method.
+// Encode marshals v and writes it as a JSON value to the stream.
+func (e *jsonEncoder) Encode(v any) error {
+	return json.MarshalEncode(e.Encoder, v)
+}
+
+// jsonDecoder wraps a jsontext.Decoder with the underlying pipe's Close method.
 type jsonDecoder struct {
-	*json.Decoder
+	*jsontext.Decoder
 	io.ReadCloser
+}
+
+// Decode reads the next JSON value from the stream and unmarshals it into v.
+func (d *jsonDecoder) Decode(v any) error {
+	return json.UnmarshalDecode(d.Decoder, v)
 }
 
 // SharkdClient manages a sharkd process and its JSON-RPC communication.
@@ -106,11 +117,11 @@ func NewSharkdClient(ctx context.Context) (*SharkdClient, error) {
 	return &SharkdClient{
 		cmd: cmd,
 		stdin: &jsonEncoder{
-			Encoder:     json.NewEncoder(stdin),
+			Encoder:     jsontext.NewEncoder(stdin),
 			WriteCloser: stdin,
 		},
 		stdout: &jsonDecoder{
-			Decoder:    json.NewDecoder(stdout),
+			Decoder:    jsontext.NewDecoder(stdout),
 			ReadCloser: stdout,
 		},
 		jsonRPCVersion: "2.0",

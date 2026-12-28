@@ -1,5 +1,34 @@
 package sharkd
 
+import (
+	"encoding/json/v2"
+	"fmt"
+)
+
+// maxFramesColumns is the maximum number of columns accepted by sharkd's
+// frames method (column0 through column31).
+const maxFramesColumns = 32
+
+// FrameColumn identifies one packet-list column requested from frames.
+type FrameColumn struct {
+	// Format is the index of a standard column format in info.columns.
+	// It is used when Custom is empty.
+	Format int
+	// Custom is a custom column definition in "<dfilter>:<occurrence>" form.
+	// When non-empty it takes precedence over Format.
+	Custom string
+}
+
+// MarshalJSON encodes standard columns as their format index and custom
+// columns as strings.
+func (c FrameColumn) MarshalJSON() ([]byte, error) {
+	if c.Custom != "" {
+		return json.Marshal(c.Custom)
+	}
+
+	return json.Marshal(c.Format)
+}
+
 // Frames gets packet list information for matching frames.
 func (c *SharkdClient) Frames(params FramesParams) (*FramesResponse, error) {
 	response := new(FramesResponse)
@@ -35,6 +64,35 @@ type FramesParams struct {
 	Limit int `json:"limit,omitempty"`
 	// Refs is a comma-separated list of sorted time reference frame numbers.
 	Refs string `json:"refs,omitempty"`
+	// Columns lists the requested packet-list columns in order. Sharkd expects
+	// these as dynamic column0, column1, ... parameters.
+	Columns []FrameColumn `json:"-"`
+}
+
+// MarshalJSON encodes FramesParams and its columns as sharkd expects.
+func (p FramesParams) MarshalJSON() ([]byte, error) {
+	if len(p.Columns) > maxFramesColumns {
+		return nil, fmt.Errorf("frames supports at most %d columns", maxFramesColumns)
+	}
+
+	params := make(map[string]any, 4+len(p.Columns))
+	if p.Filter != "" {
+		params["filter"] = p.Filter
+	}
+	if p.Skip != 0 {
+		params["skip"] = p.Skip
+	}
+	if p.Limit != 0 {
+		params["limit"] = p.Limit
+	}
+	if p.Refs != "" {
+		params["refs"] = p.Refs
+	}
+	for i, column := range p.Columns {
+		params[fmt.Sprintf("column%d", i)] = column
+	}
+
+	return json.Marshal(params)
 }
 
 // FramesResult contains the result of a frames request.

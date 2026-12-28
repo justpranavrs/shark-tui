@@ -51,6 +51,46 @@ func (d *debouncer) stop() {
 	}
 }
 
+// filterCompletion holds the state for debounced filter field completion.
+type filterCompletion struct {
+	debouncer debouncer
+	// token is the filter token for the cached entries.
+	token string
+	// entries holds the completion entries for token.
+	entries []string
+}
+
+// stop cancels any pending completion request.
+func (c *filterCompletion) stop() {
+	c.debouncer.stop()
+}
+
+// reset cancels any pending request and clears the cached completions.
+func (c *filterCompletion) reset() {
+	c.stop()
+	c.token = ""
+	c.entries = nil
+}
+
+// cached returns the completion entries cached for token.
+func (c *filterCompletion) cached(token string) ([]string, bool) {
+	if token == c.token {
+		return c.entries, true
+	}
+	return nil, false
+}
+
+// set caches the completion entries for token.
+func (c *filterCompletion) set(token string, entries []string) {
+	c.token = token
+	c.entries = entries
+}
+
+// hasEntries reports whether there are completion entries available.
+func (c *filterCompletion) hasEntries() bool {
+	return len(c.entries) > 0
+}
+
 // onFilterChanged schedules a sharkd check of the filter input text after the
 // configured debounce delay.
 func (t *TuiApp) onFilterChanged(text string) {
@@ -71,16 +111,14 @@ func (t *TuiApp) onFilterAutocomplete(text string) []string {
 	start, end := filterCompletionRange(text)
 	token := text[start:end]
 	if token == "" {
-		t.filterComplete.stop()
-		t.filterCompletionToken = ""
-		t.filterCompletions = nil
+		t.filterCompletion.reset()
 		return nil
 	}
-	if token == t.filterCompletionToken {
-		return t.filterCompletions
+	if entries, ok := t.filterCompletion.cached(token); ok {
+		return entries
 	}
 
-	t.filterComplete.schedule(time.Duration(config.FilterDebounceMs)*time.Millisecond, func() {
+	t.filterCompletion.debouncer.schedule(time.Duration(config.FilterDebounceMs)*time.Millisecond, func() {
 		response, err := t.client.Complete(sharkd.CompleteParams{Field: token})
 		var entries []string
 		if err == nil && response != nil {
@@ -95,8 +133,7 @@ func (t *TuiApp) onFilterAutocomplete(text string) []string {
 			if t.filter.GetText()[currentStart:currentEnd] != token {
 				return
 			}
-			t.filterCompletionToken = token
-			t.filterCompletions = entries
+			t.filterCompletion.set(token, entries)
 			t.filter.Autocomplete()
 		})
 	})
@@ -116,7 +153,7 @@ func (t *TuiApp) onFilterAutocompleted(selected string, _ int, source int) bool 
 	t.filter.SetText(text[:start] + selected + text[end:])
 	if source == tview.AutocompletedNavigate {
 		// Keep the completion list open while navigating entries.
-		t.filterCompletionToken = selected
+		t.filterCompletion.token = selected
 		return false
 	}
 	return true
@@ -184,8 +221,6 @@ func (t *TuiApp) applyFilterCheckResult(err error) {
 // and cancels a pending check.
 func (t *TuiApp) resetFilterBackground() {
 	t.filterCheck.stop()
-	t.filterComplete.stop()
-	t.filterCompletionToken = ""
-	t.filterCompletions = nil
+	t.filterCompletion.reset()
 	t.filter.SetFieldBackgroundColor(tcell.ColorDefault)
 }

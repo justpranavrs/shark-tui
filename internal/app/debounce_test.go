@@ -144,8 +144,7 @@ func TestFilterAutocompleteCache(t *testing.T) {
 	t.Parallel()
 
 	tuiApp := newTestTuiApp(t)
-	tuiApp.filterCompletionToken = "tcp.src"
-	tuiApp.filterCompletions = []string{"tcp.srcport"}
+	tuiApp.filterCompletion.set("tcp.src", []string{"tcp.srcport"})
 
 	got := tuiApp.onFilterAutocomplete("ip.addr == 10.0.0.1 && tcp.src")
 	if len(got) != 1 || got[0] != "tcp.srcport" {
@@ -155,8 +154,8 @@ func TestFilterAutocompleteCache(t *testing.T) {
 	if got := tuiApp.onFilterAutocomplete(""); got != nil {
 		t.Fatalf("onFilterAutocomplete(\"\") = %v, want nil", got)
 	}
-	if tuiApp.filterCompletionToken != "" || tuiApp.filterCompletions != nil {
-		t.Fatalf("completion cache = %q, %v, want cleared", tuiApp.filterCompletionToken, tuiApp.filterCompletions)
+	if tuiApp.filterCompletion.token != "" || tuiApp.filterCompletion.entries != nil {
+		t.Fatalf("completion cache = %q, %v, want cleared", tuiApp.filterCompletion.token, tuiApp.filterCompletion.entries)
 	}
 }
 
