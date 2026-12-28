@@ -85,7 +85,7 @@ When the packet details pane is focused:
 
 - `F` — apply the selected detail field as the display filter and reload packets
 - `P` — open the prepare filter menu for the selected detail field and put the resulting filter in the filter input without applying it
-- `C` — add the selected detail field as a custom column and reload the packet list
+- `C` — toggle the selected detail field as a custom column and reload the packet list
 
 ## License
 

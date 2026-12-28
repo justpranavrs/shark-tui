@@ -5,12 +5,23 @@ import (
 	"github.com/justpranavrs/tfin/internal/dto"
 )
 
-// LoadPackets reads the capture asynchronously and populates the packet list on
+// ReloadWindow reads the capture and populates the packet list without affecting selections.
+func (t *TuiApp) ReloadWindow() {
+	t.loadPackets(-1, false)
+}
+
+// RefreshWindow reads the capture and populates the packet list requesting a fresh load of the window.
+func (t *TuiApp) RefreshWindow() {
+	t.loadPackets(-1, true)
+}
+
+// loadPackets reads the capture asynchronously and populates the packet list on
 // the UI goroutine. The index is the current packet index in the loaded window.
 // An index of -1 requests a fresh load of the first window, typically after applying a new display filter.
 // Otherwise, a new window is loaded only when the selection enters the prefetch zone at
-// either end of the current window.
-func (t *TuiApp) LoadPackets(index int) {
+// either end of the current window. If resetOffset is true, offset is reset.
+// It is only applicable when index is -1.
+func (t *TuiApp) loadPackets(index int, resetOffset bool) {
 	filename := t.client.Filename()
 	if filename == "" {
 		return
@@ -27,7 +38,11 @@ func (t *TuiApp) LoadPackets(index int) {
 	if index == -1 {
 		// Replace the window with the first WindowRows matching frames and invalidate
 		// any responses from previously issued loads.
-		skip = 0
+		if resetOffset {
+			skip = 0
+		} else {
+			skip = t.offset
+		}
 		limit = packetListConfig.WindowRows
 		t.filterCount++
 	} else {
@@ -100,10 +115,14 @@ func (t *TuiApp) LoadPackets(index int) {
 				// The table starts in track-end mode while empty, which would
 				// hide the header row once packets are added. Scroll back to
 				// the first row on a fresh load.
-				t.packetList.ScrollToBeginning()
-				t.offset = 0
+				if resetOffset {
+					t.packetList.ScrollToBeginning()
+					t.offset = 0
+					selectedIndex = 1
+				} else {
+					selectedIndex, _ = t.packetList.GetSelection()
+				}
 				t.packets = packets
-				selectedIndex = 1
 			} else {
 				// Shift the cached window by the number of frames actually
 				// returned, and move the selection in the opposite direction
@@ -147,7 +166,7 @@ func (t *TuiApp) onSelectChange(index int) {
 	}
 
 	// Load another window if the selection entered the prefetch zone.
-	t.LoadPackets(index)
+	t.loadPackets(index, false)
 
 	packet := t.packets[index]
 	t.details.Populate(packet.Details)

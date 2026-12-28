@@ -8,7 +8,7 @@ func (t *TuiApp) handleFilterInputCapture(event *tcell.EventKey) *tcell.EventKey
 	case tcell.KeyEnter:
 		t.filter.SetDisplayFilter(t.filter.GetText())
 		t.resetFilterBackground()
-		t.LoadPackets(-1)
+		t.RefreshWindow()
 		t.SetFocus(t.previousPane)
 	case tcell.KeyTab, tcell.KeyBacktab:
 		if t.filterCompletion.hasEntries() {
@@ -65,7 +65,7 @@ func (t *TuiApp) handleDetailsInputCapture(event *tcell.EventKey) *tcell.EventKe
 	case 'P':
 		t.prepareDetailFilter()
 	case 'C':
-		t.addDetailColumn()
+		t.toggleDetailColumn()
 	default:
 		return event
 	}
@@ -81,7 +81,7 @@ func (t *TuiApp) applyDetailFilter() {
 		return
 	}
 	t.filter.SetDisplayFilter(filter)
-	t.LoadPackets(-1)
+	t.RefreshWindow()
 	t.SetFocus(t.packetList)
 }
 
@@ -95,19 +95,19 @@ func (t *TuiApp) prepareDetailFilter() {
 	t.showPrepareFilterModal(filter)
 }
 
-// addDetailColumn adds the selected detail field as a custom packet list column
+// toggleDetailColumn toggles the selected detail field as a custom packet list column
 // and reloads the first packet window with the new column.
-func (t *TuiApp) addDetailColumn() {
+func (t *TuiApp) toggleDetailColumn() {
 	ref := t.details.CurrentReference()
 	if ref == nil || ref.FieldName == "" {
 		return
 	}
 
-	if err := t.columns.addCustomColumn(ref.FieldName); err != nil {
+	if err := t.columns.toggleCustomColumn(ref.FieldName); err != nil {
 		t.showErrorModal(err)
 		return
 	}
-	t.LoadPackets(-1)
+	t.ReloadWindow()
 }
 
 // hasModalPage reports whether any modal page is currently open.

@@ -56,13 +56,13 @@ func TestAppColumns(t *testing.T) {
 	}
 }
 
-// TestAppColumnsAddCustomColumn checks that adding a column appends a custom
+// TestAppColumnsToggleCustomColumn checks that adding or removing a custom
 // column using the field name as both its title and format expression.
-func TestAppColumnsAddCustomColumn(t *testing.T) {
+func TestAppColumnsToggleCustomColumn(t *testing.T) {
 	t.Parallel()
 
 	columns := newAppColumns(nil, nil, nil)
-	if err := columns.addCustomColumn("tcp.srcport"); err != nil {
+	if err := columns.toggleCustomColumn("tcp.srcport"); err != nil {
 		t.Fatalf("addCustomColumn() = %v", err)
 	}
 
@@ -79,6 +79,15 @@ func TestAppColumnsAddCustomColumn(t *testing.T) {
 	if len(frameColumns) != len(want) || frameColumns[0] != want[0] {
 		t.Fatalf("frameRequestColumns() = %#v, want %#v", frameColumns, want)
 	}
+
+	if err := columns.toggleCustomColumn("tcp.srcport"); err != nil {
+		t.Fatalf("addCustomColumn() = %v", err)
+	}
+
+	titles = columns.titles()
+	if len(titles) != 0 {
+		t.Fatalf("titles() = %v, want [(tcp.srcport)]", titles)
+	}
 }
 
 // TestAppColumnsUnknownFormat checks that an unknown standard format is rejected.
@@ -86,7 +95,7 @@ func TestAppColumnsUnknownFormat(t *testing.T) {
 	t.Parallel()
 
 	columns := newAppColumns(
-		[]sharkd.ColumnInfo{{Title: "justpranavrs", Format: "%justpranavrs"}},
+		[]sharkd.ColumnInfo{{Title: "justpranavrs", Format: "%justpranavrs", Visible: true}},
 		nil,
 		nil,
 	)

@@ -64,8 +64,8 @@ func (t *TuiApp) currentPaneKeybinds() (string, []keybind) {
 			},
 			{
 				key:         "C",
-				description: "add the selected detail as a column",
-				action:      t.addDetailColumn,
+				description: "toggle the selected detail as a column",
+				action:      t.toggleDetailColumn,
 			},
 		}
 	case t.packetBytes:

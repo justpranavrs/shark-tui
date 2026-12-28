@@ -20,7 +20,7 @@ func (t *TuiApp) showFollowerModal(index int) {
 
 	onSelect := func(selected int) {
 		t.filter.SetDisplayFilter(followers[selected].Filter)
-		t.LoadPackets(-1)
+		t.RefreshWindow()
 	}
 
 	t.showListModal("Followers", options, onSelect)

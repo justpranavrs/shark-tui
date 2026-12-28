@@ -45,7 +45,7 @@ func main() {
 		exit(err)
 	}
 	// Start with a fresh load of the first packet window.
-	tuiApp.LoadPackets(-1)
+	tuiApp.RefreshWindow()
 	if err := tuiApp.Run(); err != nil {
 		exit(err)
 	}

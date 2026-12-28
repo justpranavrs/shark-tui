@@ -47,13 +47,30 @@ func newAppColumns(columns []sharkd.ColumnInfo, formats []sharkd.InfoColumn, con
 	}
 }
 
-// addCustomColumn appends a custom column for fieldName with fieldName as its
+// toggleCustomColumn appends or removes a custom column for fieldName with fieldName as its
 // title. It returns an error when it reaches more columns than sharkd client accepts.
-func (c *appColumns) addCustomColumn(fieldName string) error {
+func (c *appColumns) toggleCustomColumn(fieldName string) error {
+	format := sharkd.CustomColumnFormatPrefix + fieldName + ":0"
+
+	var newColumns []sharkd.ColumnInfo
+	removed := false
+	for _, col := range c.columns {
+		if col.Format != format {
+			newColumns = append(newColumns, col)
+		} else {
+			removed = true
+		}
+	}
+
+	if removed {
+		c.columns = newColumns
+		return nil
+	}
+
 	if len(c.columns) < sharkd.MaxFramesColumns {
 		c.columns = append(c.columns, sharkd.ColumnInfo{
 			Title:   "(" + fieldName + ")",
-			Format:  sharkd.CustomColumnFormatPrefix + fieldName + ":0",
+			Format:  format,
 			Visible: true,
 		})
 		return nil
@@ -63,9 +80,11 @@ func (c *appColumns) addCustomColumn(fieldName string) error {
 
 // titles returns the packet list column titles in display order.
 func (c appColumns) titles() []string {
-	titles := make([]string, len(c.columns))
-	for i, column := range c.columns {
-		titles[i] = column.Title
+	var titles []string
+	for _, column := range c.columns {
+		if column.Visible {
+			titles = append(titles, column.Title)
+		}
 	}
 
 	return titles
@@ -75,16 +94,18 @@ func (c appColumns) titles() []string {
 func (c appColumns) frameRequestColumns() ([]sharkd.FrameColumn, error) {
 	columns := make([]sharkd.FrameColumn, 0, len(c.columns))
 	for _, column := range c.columns {
-		if custom, ok := strings.CutPrefix(column.Format, sharkd.CustomColumnFormatPrefix); ok {
-			columns = append(columns, sharkd.FrameColumn{Custom: custom})
-			continue
-		}
+		if column.Visible {
+			if custom, ok := strings.CutPrefix(column.Format, sharkd.CustomColumnFormatPrefix); ok {
+				columns = append(columns, sharkd.FrameColumn{Custom: custom})
+				continue
+			}
 
-		index, ok := c.formatIndex[column.Format]
-		if !ok {
-			return nil, fmt.Errorf("unknown column format %q", column.Format)
+			index, ok := c.formatIndex[column.Format]
+			if !ok {
+				return nil, fmt.Errorf("unknown column format %q", column.Format)
+			}
+			columns = append(columns, sharkd.FrameColumn{Format: index})
 		}
-		columns = append(columns, sharkd.FrameColumn{Format: index})
 	}
 
 	return columns, nil
