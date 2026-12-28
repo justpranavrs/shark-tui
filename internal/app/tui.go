@@ -31,9 +31,9 @@ type TuiApp struct {
 	filterCheck debouncer
 	// filterComplete debounces field completion requests as the filter changes.
 	filterComplete debouncer
-	// filterCompletionText is the filter text for the cached completions.
-	filterCompletionText string
-	// filterCompletions holds the completion entries for filterCompletionText.
+	// filterCompletionToken is the filter token for the cached completions.
+	filterCompletionToken string
+	// filterCompletions holds the completion entries for filterCompletionToken.
 	filterCompletions []string
 	// packetList shows the loaded window of packets as a table.
 	packetList *ui.PacketList
@@ -100,6 +100,7 @@ func NewTuiApplication(ctx context.Context, filename, displayFilter string) (*Tu
 	tuiApp.filter.SetDisplayFilter(displayFilter)
 	tuiApp.filter.SetChangedFunc(tuiApp.onFilterChanged)
 	tuiApp.filter.SetAutocompleteFunc(tuiApp.onFilterAutocomplete)
+	tuiApp.filter.SetAutocompletedFunc(tuiApp.onFilterAutocompleted)
 
 	// Default layout of the application.
 	tuiApp.layout = dto.Layout{

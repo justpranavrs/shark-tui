@@ -11,6 +11,9 @@ func (t *TuiApp) handleFilterInputCapture(event *tcell.EventKey) *tcell.EventKey
 		t.LoadPackets(-1)
 		t.SetFocus(t.previousPane)
 	case tcell.KeyTab, tcell.KeyBacktab:
+		if len(t.filterCompletions) > 0 {
+			return event
+		}
 		t.resetFilterBackground()
 		t.filter.SetText(t.filter.DisplayFilter())
 		t.SetFocus(t.previousPane)

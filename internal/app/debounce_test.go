@@ -8,6 +8,7 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/justpranavrs/tfin/pkg/sharkd"
+	"github.com/rivo/tview"
 )
 
 // TestDebouncerRunsOnlyLastSchedule checks that rapid schedules collapse into
@@ -102,16 +103,51 @@ func TestCompletionEntries(t *testing.T) {
 	}
 }
 
+// TestFilterCompletionRange checks that only the last filter token is selected
+// for completion and operators and parentheses are excluded.
+func TestFilterCompletionRange(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		text string
+		want string
+	}{
+		{name: "empty", text: "", want: ""},
+		{name: "single field", text: "tcp.src", want: "tcp.src"},
+		{name: "and expression", text: "ip.addr == 10.0.0.1 && tcp.src", want: "tcp.src"},
+		{name: "or expression", text: "tcp.src || udp.port", want: "udp.port"},
+		{name: "negated parentheses", text: "tcp && !(ip.addr", want: "ip.addr"},
+		{name: "closed parentheses", text: "!(tcp.src)", want: "tcp.src"},
+		{name: "without spaces", text: "tcp.port==80&&ip.addr", want: "ip.addr"},
+		{name: "comparison operator", text: "tcp.port!=80", want: "80"},
+		{name: "trailing whitespace", text: "tcp.src ", want: ""},
+		{name: "trailing operator", text: "tcp.src &&", want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			start, end := filterCompletionRange(tt.text)
+			if got := tt.text[start:end]; got != tt.want {
+				t.Fatalf("filterCompletionRange(%q) = %q, want %q", tt.text, got, tt.want)
+			}
+		})
+	}
+}
+
 // TestFilterAutocompleteCache checks that cached completions are returned for
-// matching text and cleared for empty text.
+// a matching last token, even with a different filter prefix, and cleared when
+// no token is being typed.
 func TestFilterAutocompleteCache(t *testing.T) {
 	t.Parallel()
 
 	tuiApp := newTestTuiApp(t)
-	tuiApp.filterCompletionText = "tcp.src"
+	tuiApp.filterCompletionToken = "tcp.src"
 	tuiApp.filterCompletions = []string{"tcp.srcport"}
 
-	got := tuiApp.onFilterAutocomplete("tcp.src")
+	got := tuiApp.onFilterAutocomplete("ip.addr == 10.0.0.1 && tcp.src")
 	if len(got) != 1 || got[0] != "tcp.srcport" {
 		t.Fatalf("onFilterAutocomplete() = %v, want cached completion", got)
 	}
@@ -119,7 +155,24 @@ func TestFilterAutocompleteCache(t *testing.T) {
 	if got := tuiApp.onFilterAutocomplete(""); got != nil {
 		t.Fatalf("onFilterAutocomplete(\"\") = %v, want nil", got)
 	}
-	if tuiApp.filterCompletionText != "" || tuiApp.filterCompletions != nil {
-		t.Fatalf("completion cache = %q, %v, want cleared", tuiApp.filterCompletionText, tuiApp.filterCompletions)
+	if tuiApp.filterCompletionToken != "" || tuiApp.filterCompletions != nil {
+		t.Fatalf("completion cache = %q, %v, want cleared", tuiApp.filterCompletionToken, tuiApp.filterCompletions)
+	}
+}
+
+// TestFilterAutocompletedReplacesLastToken checks that selecting a completion
+// only replaces the last token and preserves the surrounding filter text.
+func TestFilterAutocompletedReplacesLastToken(t *testing.T) {
+	t.Parallel()
+
+	tuiApp := newTestTuiApp(t)
+	tuiApp.filter.SetText("!(ip.addr == 10.0.0.1) && !(tcp.src)")
+
+	if open := tuiApp.onFilterAutocompleted("tcp.srcport", 0, tview.AutocompletedEnter); !open {
+		t.Fatal("onFilterAutocompleted() = false, want list closed")
+	}
+	want := "!(ip.addr == 10.0.0.1) && !(tcp.srcport)"
+	if got := tuiApp.filter.GetText(); got != want {
+		t.Fatalf("filter text = %q, want %q", got, want)
 	}
 }
