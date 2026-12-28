@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/justpranavrs/tfin/internal/config"
 	"github.com/justpranavrs/tfin/pkg/sharkd"
 )
 
@@ -17,10 +18,27 @@ type appColumns struct {
 // newAppColumns creates the application column state from sharkd's column
 // information and available format list. It is only called on a new
 // application.
-func newAppColumns(columns []sharkd.ColumnInfo, formats []sharkd.InfoColumn) appColumns {
+func newAppColumns(columns []sharkd.ColumnInfo, formats []sharkd.InfoColumn, configColumns []config.Column) appColumns {
 	formatIndex := make(map[string]int, len(formats))
 	for i, format := range formats {
 		formatIndex[format.Format] = i
+	}
+
+	// If custom configured columns exist, build the columns and return it as appColumns.
+	if len(configColumns) > 0 {
+		cols := make([]sharkd.ColumnInfo, len(configColumns))
+		for i, column := range configColumns {
+			cols[i] = sharkd.ColumnInfo{
+				Title:   column.Title,
+				Format:  "%Cus:" + column.FieldName + ":0",
+				Visible: true,
+				Display: sharkd.DisplayTypeStrings,
+			}
+		}
+		return appColumns{
+			columns:     cols,
+			formatIndex: formatIndex,
+		}
 	}
 
 	return appColumns{

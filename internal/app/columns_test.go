@@ -3,6 +3,7 @@ package app
 import (
 	"testing"
 
+	"github.com/justpranavrs/tfin/internal/config"
 	"github.com/justpranavrs/tfin/pkg/sharkd"
 )
 
@@ -22,6 +23,7 @@ func TestAppColumns(t *testing.T) {
 			{Name: "Source address", Format: "%s"},
 			{Name: "Number", Format: "%m"},
 		},
+		nil,
 	)
 
 	titles := columns.titles()
@@ -59,7 +61,7 @@ func TestAppColumns(t *testing.T) {
 func TestAppColumnsAddCustomColumn(t *testing.T) {
 	t.Parallel()
 
-	columns := newAppColumns(nil, nil)
+	columns := newAppColumns(nil, nil, nil)
 	columns.addCustomColumn("tcp.srcport")
 
 	titles := columns.titles()
@@ -84,8 +86,40 @@ func TestAppColumnsUnknownFormat(t *testing.T) {
 	columns := newAppColumns(
 		[]sharkd.ColumnInfo{{Title: "justpranavrs", Format: "%justpranavrs"}},
 		nil,
+		nil,
 	)
 	if _, err := columns.frameRequestColumns(); err == nil {
 		t.Fatal("frameRequestColumns() error = nil, want unknown column format error")
+	}
+}
+
+// TestAppColumnsWithCustomColumn checks that creating appColumns with default columns
+// builds the array of sharkd.ColumnInfo correctly.
+func TestAppColumnsWithCustomColumn(t *testing.T) {
+	t.Parallel()
+
+	columns := newAppColumns(nil, nil, []config.Column{
+		{
+			Title:     "Source Port",
+			FieldName: "tcp.srcport",
+		},
+		{
+			Title:     "Destination Port",
+			FieldName: "tcp.dstport",
+		},
+	})
+
+	titles := columns.titles()
+	if len(titles) != 2 || titles[0] != "Source Port" {
+		t.Fatalf("titles() = %v, want [Source Port]", titles)
+	}
+
+	frameColumns, err := columns.frameRequestColumns()
+	if err != nil {
+		t.Fatalf("frameRequestColumns() error = %v", err)
+	}
+	want := []sharkd.FrameColumn{{Custom: "tcp.srcport:0"}, {Custom: "tcp.dstport:0"}}
+	if len(frameColumns) != len(want) || frameColumns[0] != want[0] {
+		t.Fatalf("frameRequestColumns() = %#v, want %#v", frameColumns, want)
 	}
 }

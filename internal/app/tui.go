@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/justpranavrs/tfin/internal/config"
 	"github.com/justpranavrs/tfin/internal/dto"
 	"github.com/justpranavrs/tfin/internal/ui"
 	"github.com/justpranavrs/tfin/pkg/sharkd"
@@ -16,6 +17,9 @@ type TuiApp struct {
 	*tview.Application
 
 	ctx context.Context
+
+	// configuration for the tui application
+	config config.TuiAppConfig
 
 	// terminal ui widgets of the application
 
@@ -82,11 +86,13 @@ func NewTuiApplication(ctx context.Context, filename, displayFilter string) (*Tu
 		return nil, fmt.Errorf("get info: %w", err)
 	}
 
+	appConfig := config.NewTuiApplicationConfig()
 	tuiApp := &TuiApp{
 		Application: tview.NewApplication().EnableMouse(true),
 		ctx:         ctx,
+		config:      appConfig,
 		client:      client,
-		columns:     newAppColumns(status.Result.ColumnInfo, info.Result.Columns),
+		columns:     newAppColumns(status.Result.ColumnInfo, info.Result.Columns, appConfig.UI.PacketList.Columns),
 	}
 
 	// Create all UI components.

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"github.com/justpranavrs/tfin/internal/config"
 	"github.com/justpranavrs/tfin/internal/dto"
 	"github.com/rivo/tview"
 )
@@ -55,6 +54,8 @@ func (t *TuiApp) setLayout(layout dto.Layout) {
 	arrangement := layout.Arrangement
 	main := layout.Main
 
+	layoutConfig := t.config.UI.Layout
+
 	switch arrangement {
 	// Stacked and columns place all three panes in one direction.
 	case dto.ArrangementStacked, dto.ArrangementColumns:
@@ -64,20 +65,20 @@ func (t *TuiApp) setLayout(layout dto.Layout) {
 		}
 		t.body = t.body.SetDirection(direction)
 
-		if config.ExpandFocusedSidePanel {
+		if layoutConfig.ExpandFocusedSidePanel {
 			// Give the main pane more space than the other two.
 			for _, pane := range []tview.Primitive{t.packetList, t.details, t.packetBytes} {
 				if pane == focus {
-					t.body.AddItem(pane, 0, config.ExpandSidePanelWeight, true)
+					t.body.AddItem(pane, 0, layoutConfig.ExpandSidePanelWeight, true)
 				} else {
 					t.body.AddItem(pane, 0, 1, false)
 				}
 			}
 		} else {
 			// Keep the configured proportions and only restore the focus.
-			t.body = t.body.AddItem(t.packetList, 0, config.PacketListProportion, false).
-				AddItem(t.details, 0, config.PacketDetailsProportion, false).
-				AddItem(t.packetBytes, 0, config.PacketBytesProportion, false)
+			t.body = t.body.AddItem(t.packetList, 0, layoutConfig.PacketListProportion, false).
+				AddItem(t.details, 0, layoutConfig.PacketDetailsProportion, false).
+				AddItem(t.packetBytes, 0, layoutConfig.PacketBytesProportion, false)
 		}
 
 	// Main top and bottom give the main pane one row, with the other two side
@@ -96,8 +97,8 @@ func (t *TuiApp) setLayout(layout dto.Layout) {
 				continue
 			}
 
-			if config.ExpandFocusedSidePanel && pane == focus {
-				panels.AddItem(pane, 0, config.ExpandSidePanelWeight, false)
+			if layoutConfig.ExpandFocusedSidePanel && pane == focus {
+				panels.AddItem(pane, 0, layoutConfig.ExpandSidePanelWeight, false)
 			} else {
 				panels.AddItem(pane, 0, 1, false)
 			}
@@ -125,8 +126,8 @@ func (t *TuiApp) setLayout(layout dto.Layout) {
 				continue
 			}
 
-			if config.ExpandFocusedSidePanel && pane == focus {
-				panels.AddItem(pane, 0, config.ExpandSidePanelWeight, false)
+			if layoutConfig.ExpandFocusedSidePanel && pane == focus {
+				panels.AddItem(pane, 0, layoutConfig.ExpandSidePanelWeight, false)
 			} else {
 				panels.AddItem(pane, 0, 1, false)
 			}
@@ -147,7 +148,9 @@ func (t *TuiApp) applyNormalLayout(nextFocus, previousFocus tview.Primitive) {
 		return
 	}
 
-	if t.body == nil || !config.ExpandFocusedSidePanel {
+	layoutConfig := t.config.UI.Layout
+
+	if t.body == nil || !layoutConfig.ExpandFocusedSidePanel {
 		return
 	}
 
@@ -167,7 +170,7 @@ func (t *TuiApp) applyNormalLayout(nextFocus, previousFocus tview.Primitive) {
 
 	// Resize only on the sidePanels.
 	// If layout.Main was passed as nextFocus or previousFocus, it will be ignored.
-	target.ResizeItem(nextFocus, 0, config.ExpandSidePanelWeight)
+	target.ResizeItem(nextFocus, 0, layoutConfig.ExpandSidePanelWeight)
 	target.ResizeItem(previousFocus, 0, 1)
 }
 

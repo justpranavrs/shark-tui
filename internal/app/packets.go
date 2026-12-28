@@ -2,7 +2,6 @@ package app
 
 import (
 	"github.com/justpranavrs/tfin/internal/backend"
-	"github.com/justpranavrs/tfin/internal/config"
 	"github.com/justpranavrs/tfin/internal/dto"
 )
 
@@ -17,22 +16,24 @@ func (t *TuiApp) LoadPackets(index int) {
 		return
 	}
 
-	// Window shifts load PacketListKeepRows rows on the opposite side of the
+	packetListConfig := t.config.UI.PacketList
+
+	// Window shifts load KeepRows rows on the opposite side of the
 	// selection; a fresh load fetches the whole window.
 	var skip int
 	var scrollDown bool
-	limit := config.PacketListKeepRows
+	limit := packetListConfig.KeepRows
 
 	if index == -1 {
-		// Replace the window with the first PacketListWindowRows matching frames and invalidate
+		// Replace the window with the first WindowRows matching frames and invalidate
 		// any responses from previously issued loads.
 		skip = 0
-		limit = config.PacketListWindowRows
+		limit = packetListConfig.WindowRows
 		t.filterCount++
 	} else {
-		if index-config.PacketListPrefetchRows < 0 {
+		if index-packetListConfig.PrefetchRows < 0 {
 			// Selection is near the top: load a window above the current one.
-			skip = t.offset - config.PacketListKeepRows
+			skip = t.offset - packetListConfig.KeepRows
 			if skip < 0 {
 				// Fewer than KeepRows matching frames precede the window, so
 				// fetch all of them starting from the first match.
@@ -40,7 +41,7 @@ func (t *TuiApp) LoadPackets(index int) {
 				limit = t.offset
 			}
 			scrollDown = false
-		} else if index+config.PacketListPrefetchRows >= config.PacketListWindowRows {
+		} else if index+packetListConfig.PrefetchRows >= packetListConfig.WindowRows {
 			// Selection is near the bottom: load the window directly after
 			// the currently cached frames.
 			skip = t.offset + len(t.packets)

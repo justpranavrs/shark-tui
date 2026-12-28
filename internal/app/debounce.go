@@ -6,7 +6,6 @@ import (
 	"unicode"
 
 	"github.com/gdamore/tcell/v2"
-	"github.com/justpranavrs/tfin/internal/config"
 	"github.com/justpranavrs/tfin/pkg/sharkd"
 	"github.com/rivo/tview"
 )
@@ -94,7 +93,7 @@ func (c *filterCompletion) hasEntries() bool {
 // onFilterChanged schedules a sharkd check of the filter input text after the
 // configured debounce delay.
 func (t *TuiApp) onFilterChanged(text string) {
-	t.filterCheck.schedule(time.Duration(config.FilterDebounceMs)*time.Millisecond, func() {
+	t.filterCheck.schedule(time.Duration(t.config.UI.Filter.DebounceMs)*time.Millisecond, func() {
 		_, err := t.client.Check(sharkd.CheckParams{Filter: text})
 		t.QueueUpdateDraw(func() {
 			if t.GetFocus() != t.filter || t.filter.GetText() != text {
@@ -118,7 +117,7 @@ func (t *TuiApp) onFilterAutocomplete(text string) []string {
 		return entries
 	}
 
-	t.filterCompletion.debouncer.schedule(time.Duration(config.FilterDebounceMs)*time.Millisecond, func() {
+	t.filterCompletion.debouncer.schedule(time.Duration(t.config.UI.Filter.DebounceMs)*time.Millisecond, func() {
 		response, err := t.client.Complete(sharkd.CompleteParams{Field: token})
 		var entries []string
 		if err == nil && response != nil {
