@@ -41,3 +41,34 @@ func TestHandlePacketListInputCapture(t *testing.T) {
 		t.Fatal("handlePacketListInputCapture(x) did not return the original event")
 	}
 }
+
+// TestHandleDetailsInputCaptureAddsColumn checks that C adds the selected
+// detail field as a custom packet list column.
+func TestHandleDetailsInputCaptureAddsColumn(t *testing.T) {
+	t.Parallel()
+
+	tuiApp := newTestTuiApp(t)
+	tuiApp.client = &sharkd.SharkdClient{}
+	tuiApp.details.Populate([]sharkd.FrameTreeNode{{
+		Label:     "Source Port: 80",
+		FieldName: "tcp.srcport",
+	}})
+
+	addColumn := tcell.NewEventKey(tcell.KeyRune, 'C', tcell.ModNone)
+	if remaining := tuiApp.handleDetailsInputCapture(addColumn); remaining != nil {
+		t.Fatal("handleDetailsInputCapture(C) = event, want nil")
+	}
+
+	titles := tuiApp.columns.titles()
+	if len(titles) != 1 || titles[0] != "(tcp.srcport)" {
+		t.Fatalf("column titles = %v, want [(tcp.srcport)]", titles)
+	}
+	columns, err := tuiApp.columns.frameRequestColumns()
+	if err != nil {
+		t.Fatalf("frameRequestColumns() error = %v", err)
+	}
+	want := sharkd.FrameColumn{Custom: "tcp.srcport:0"}
+	if len(columns) != 1 || columns[0] != want {
+		t.Fatalf("frame columns = %#v, want [%#v]", columns, want)
+	}
+}

@@ -62,6 +62,11 @@ func (t *TuiApp) currentPaneKeybinds() (string, []keybind) {
 				description: "prepare a filter from the selected detail",
 				action:      t.prepareDetailFilter,
 			},
+			{
+				key:         "C",
+				description: "add the selected detail as a column",
+				action:      t.addDetailColumn,
+			},
 		}
 	case t.packetBytes:
 		return "Packet Bytes", nil

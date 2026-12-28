@@ -60,6 +60,8 @@ func (t *TuiApp) handleDetailsInputCapture(event *tcell.EventKey) *tcell.EventKe
 		t.applyDetailFilter()
 	case 'P':
 		t.prepareDetailFilter()
+	case 'C':
+		t.addDetailColumn()
 	default:
 		return event
 	}
@@ -87,6 +89,17 @@ func (t *TuiApp) prepareDetailFilter() {
 		return
 	}
 	t.showPrepareFilterModal(filter)
+}
+
+// addDetailColumn adds the selected detail field as a custom packet list column
+// and reloads the first packet window with the new column.
+func (t *TuiApp) addDetailColumn() {
+	ref := t.details.CurrentReference()
+	if ref == nil || ref.FieldName == "" {
+		return
+	}
+	t.columns.addCustomColumn(ref.FieldName)
+	t.LoadPackets(-1)
 }
 
 // hasModalPage reports whether any modal page is currently open.

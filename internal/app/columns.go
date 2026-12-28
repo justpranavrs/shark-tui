@@ -29,6 +29,16 @@ func newAppColumns(columns []sharkd.ColumnInfo, formats []sharkd.InfoColumn) app
 	}
 }
 
+// addCustomColumn appends a custom column for fieldName with fieldName as its
+// title.
+func (c *appColumns) addCustomColumn(fieldName string) {
+	c.columns = append(c.columns, sharkd.ColumnInfo{
+		Title:   "(" + fieldName + ")",
+		Format:  sharkd.CustomColumnFormatPrefix + fieldName + ":0",
+		Visible: true,
+	})
+}
+
 // titles returns the packet list column titles in display order.
 func (c appColumns) titles() []string {
 	titles := make([]string, len(c.columns))

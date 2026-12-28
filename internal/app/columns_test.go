@@ -54,6 +54,29 @@ func TestAppColumns(t *testing.T) {
 	}
 }
 
+// TestAppColumnsAddCustomColumn checks that adding a column appends a custom
+// column using the field name as both its title and format expression.
+func TestAppColumnsAddCustomColumn(t *testing.T) {
+	t.Parallel()
+
+	columns := newAppColumns(nil, nil)
+	columns.addCustomColumn("tcp.srcport")
+
+	titles := columns.titles()
+	if len(titles) != 1 || titles[0] != "(tcp.srcport)" {
+		t.Fatalf("titles() = %v, want [(tcp.srcport)]", titles)
+	}
+
+	frameColumns, err := columns.frameRequestColumns()
+	if err != nil {
+		t.Fatalf("frameRequestColumns() error = %v", err)
+	}
+	want := []sharkd.FrameColumn{{Custom: "tcp.srcport:0"}}
+	if len(frameColumns) != len(want) || frameColumns[0] != want[0] {
+		t.Fatalf("frameRequestColumns() = %#v, want %#v", frameColumns, want)
+	}
+}
+
 // TestAppColumnsUnknownFormat checks that an unknown standard format is rejected.
 func TestAppColumnsUnknownFormat(t *testing.T) {
 	t.Parallel()
