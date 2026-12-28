@@ -17,6 +17,10 @@ func (t *TuiApp) handleFilterInputCapture(event *tcell.EventKey) *tcell.EventKey
 		t.resetFilterBackground()
 		t.filter.SetText(t.filter.DisplayFilter())
 		t.SetFocus(t.previousPane)
+	// Return the Escape event back so that the default input handler handles it.
+	case tcell.KeyEscape:
+		t.filterCompletion.reset()
+		return event
 	default:
 		return event
 	}
@@ -98,7 +102,11 @@ func (t *TuiApp) addDetailColumn() {
 	if ref == nil || ref.FieldName == "" {
 		return
 	}
-	t.columns.addCustomColumn(ref.FieldName)
+
+	if err := t.columns.addCustomColumn(ref.FieldName); err != nil {
+		t.showErrorModal(err)
+		return
+	}
 	t.LoadPackets(-1)
 }
 

@@ -155,6 +155,9 @@ func (t *TuiApp) onFilterAutocompleted(selected string, _ int, source int) bool 
 		t.filterCompletion.token = selected
 		return false
 	}
+	// A token has been selected, so reset the state such that entries are cleared.
+	// This allows Tabs to work properly again.
+	t.filterCompletion.reset()
 	return true
 }
 

@@ -7,7 +7,7 @@ import (
 
 // maxFramesColumns is the maximum number of columns accepted by sharkd's
 // frames method (column0 through column31).
-const maxFramesColumns = 32
+const MaxFramesColumns = 32
 
 // FrameColumn identifies one packet-list column requested from frames.
 type FrameColumn struct {
@@ -71,8 +71,8 @@ type FramesParams struct {
 
 // MarshalJSON encodes FramesParams and its columns as sharkd expects.
 func (p FramesParams) MarshalJSON() ([]byte, error) {
-	if len(p.Columns) > maxFramesColumns {
-		return nil, fmt.Errorf("frames supports at most %d columns", maxFramesColumns)
+	if len(p.Columns) > MaxFramesColumns {
+		return nil, fmt.Errorf("frames supports at most %d columns", MaxFramesColumns)
 	}
 
 	params := make(map[string]any, 4+len(p.Columns))

@@ -62,7 +62,9 @@ func TestAppColumnsAddCustomColumn(t *testing.T) {
 	t.Parallel()
 
 	columns := newAppColumns(nil, nil, nil)
-	columns.addCustomColumn("tcp.srcport")
+	if err := columns.addCustomColumn("tcp.srcport"); err != nil {
+		t.Fatalf("addCustomColumn() = %v", err)
+	}
 
 	titles := columns.titles()
 	if len(titles) != 1 || titles[0] != "(tcp.srcport)" {

@@ -48,13 +48,17 @@ func newAppColumns(columns []sharkd.ColumnInfo, formats []sharkd.InfoColumn, con
 }
 
 // addCustomColumn appends a custom column for fieldName with fieldName as its
-// title.
-func (c *appColumns) addCustomColumn(fieldName string) {
-	c.columns = append(c.columns, sharkd.ColumnInfo{
-		Title:   "(" + fieldName + ")",
-		Format:  sharkd.CustomColumnFormatPrefix + fieldName + ":0",
-		Visible: true,
-	})
+// title. It returns an error when it reaches more columns than sharkd client accepts.
+func (c *appColumns) addCustomColumn(fieldName string) error {
+	if len(c.columns) < sharkd.MaxFramesColumns {
+		c.columns = append(c.columns, sharkd.ColumnInfo{
+			Title:   "(" + fieldName + ")",
+			Format:  sharkd.CustomColumnFormatPrefix + fieldName + ":0",
+			Visible: true,
+		})
+		return nil
+	}
+	return fmt.Errorf("frames supports at most %d columns", sharkd.MaxFramesColumns)
 }
 
 // titles returns the packet list column titles in display order.

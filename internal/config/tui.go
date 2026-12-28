@@ -18,8 +18,8 @@ func NewTuiApplicationConfig() TuiAppConfig {
 				PacketBytesProportion:   30,
 			},
 			PacketList: PacketListConfig{
-				PrefetchRows: 90,
-				KeepRows:     20,
+				PrefetchRows: 20,
+				KeepRows:     90,
 				WindowRows:   200,
 				Columns:      []Column{},
 			},

@@ -118,7 +118,7 @@ func TestFramesColumns(t *testing.T) {
 func TestFramesColumnsLimit(t *testing.T) {
 	t.Parallel()
 
-	params := FramesParams{Columns: make([]FrameColumn, maxFramesColumns+1)}
+	params := FramesParams{Columns: make([]FrameColumn, MaxFramesColumns+1)}
 	if _, err := json.Marshal(params); err == nil {
 		t.Fatal("Marshal(FramesParams) error = nil, want column limit error")
 	}
