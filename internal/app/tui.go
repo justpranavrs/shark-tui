@@ -63,7 +63,12 @@ type TuiApp struct {
 
 // NewTuiApplication creates the tview application, starts sharkd, loads the
 // capture file, and caches file metadata.
-func NewTuiApplication(ctx context.Context, filename, displayFilter string) (*TuiApp, error) {
+func NewTuiApplication(ctx context.Context, filename, displayFilter, configFile string) (*TuiApp, error) {
+	appConfig, err := config.LoadTuiApplicationConfig(configFile)
+	if err != nil {
+		return nil, fmt.Errorf("load config: %w", err)
+	}
+
 	client, err := sharkd.NewSharkdClient(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("create sharkd client: %w", err)
@@ -86,7 +91,6 @@ func NewTuiApplication(ctx context.Context, filename, displayFilter string) (*Tu
 		return nil, fmt.Errorf("get info: %w", err)
 	}
 
-	appConfig := config.NewTuiApplicationConfig()
 	tuiApp := &TuiApp{
 		Application: tview.NewApplication().EnableMouse(true),
 		ctx:         ctx,
@@ -115,13 +119,10 @@ func NewTuiApplication(ctx context.Context, filename, displayFilter string) (*Tu
 
 	// Default layout of the application.
 	tuiApp.layout = dto.Layout{
-		Arrangement: dto.ArrangementStacked,
-		Main:        tuiApp.packetList,
+		Arrangement: appConfig.UI.Layout.Arrangement,
+		Main:        tuiApp.paneFromName(appConfig.UI.Layout.Main),
 		Fullscreen:  false,
 	}
-
-	// Set the initial focus to the packet list.
-	tuiApp.SetFocus(tuiApp.packetList)
 
 	return tuiApp, nil
 }
@@ -135,8 +136,7 @@ func (t *TuiApp) Run() error {
 		_ = t.client.Close()
 	}()
 
-	// Set the layout to the current layout and build the main flex of the page.
-	t.setLayout(t.layout)
+	// Build the main flex of the page.
 	t.flex = t.flex.SetDirection(tview.FlexRow).
 		AddItem(t.filter, 3, 0, false).
 		AddItem(t.body, 0, 1, true)
@@ -145,6 +145,14 @@ func (t *TuiApp) Run() error {
 	t.root = tview.NewPages().AddPage("main", t.flex, true, true)
 	t.SetRoot(t.root, true)
 	t.SetInputCapture(t.handleInputCapture)
+
+	// Set the initial focus to the packet list.
+	// Call with application to set the initial focus for layout.
+	// Calling t.SetFocus returns a runtime error because layout would not have been built.
+	t.Application.SetFocus(t.layout.Main)
+
+	// Set the layout to the current layout
+	t.setLayout(t.layout)
 
 	// Run the application.
 	return t.Application.Run()

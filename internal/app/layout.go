@@ -27,12 +27,34 @@ func (t *TuiApp) switchLayout() {
 	arrangements := dto.ListArrangements()
 
 	// Wrap around to the first arrangement after the last one.
+	nextArrangement := arrangements[0]
+	for i, arrangement := range arrangements {
+		if arrangement == t.layout.Arrangement {
+			nextArrangement = arrangements[(i+1)%len(arrangements)]
+			break
+		}
+	}
 	newLayout := dto.Layout{
-		Arrangement: arrangements[(int(t.layout.Arrangement)+1)%len(arrangements)],
+		Arrangement: nextArrangement,
 		Main:        focus,
 		Fullscreen:  t.layout.Fullscreen,
 	}
 	t.setLayout(newLayout)
+}
+
+// paneFromName returns the packet pane matching name, defaulting to the packet
+// list for unknown names.
+func (t *TuiApp) paneFromName(name dto.UIName) tview.Primitive {
+	switch name {
+	case dto.UINamePacketDetails:
+		return t.details
+	case dto.UINamePacketBytes:
+		return t.packetBytes
+	case dto.UINamePacketList:
+		return t.packetList
+	default:
+		return t.packetList
+	}
 }
 
 // setLayout rebuilds the body with the panes placed according to layout. The
@@ -55,6 +77,7 @@ func (t *TuiApp) setLayout(layout dto.Layout) {
 	main := layout.Main
 
 	layoutConfig := t.config.UI.Layout
+	panes := []tview.Primitive{t.packetList, t.details, t.packetBytes}
 
 	switch arrangement {
 	// Stacked and columns place all three panes in one direction.
@@ -67,9 +90,9 @@ func (t *TuiApp) setLayout(layout dto.Layout) {
 
 		if layoutConfig.ExpandFocusedSidePanel {
 			// Give the main pane more space than the other two.
-			for _, pane := range []tview.Primitive{t.packetList, t.details, t.packetBytes} {
+			for _, pane := range panes {
 				if pane == focus {
-					t.body.AddItem(pane, 0, layoutConfig.ExpandSidePanelWeight, true)
+					t.body.AddItem(pane, 0, layoutConfig.ExpandSidePanelWeight, false)
 				} else {
 					t.body.AddItem(pane, 0, 1, false)
 				}
@@ -80,6 +103,8 @@ func (t *TuiApp) setLayout(layout dto.Layout) {
 				AddItem(t.details, 0, layoutConfig.PacketDetailsProportion, false).
 				AddItem(t.packetBytes, 0, layoutConfig.PacketBytesProportion, false)
 		}
+		// Setting it with application avoids the initial check in t.SetFocus
+		t.Application.SetFocus(focus)
 
 	// Main top and bottom give the main pane one row, with the other two side
 	// by side in the other row.
@@ -92,7 +117,7 @@ func (t *TuiApp) setLayout(layout dto.Layout) {
 
 		// panels holds the two panes that are not the main pane.
 		panels := tview.NewFlex().SetDirection(tview.FlexColumn)
-		for _, pane := range []tview.Primitive{t.packetList, t.details, t.packetBytes} {
+		for _, pane := range panes {
 			if pane == main {
 				continue
 			}
@@ -121,7 +146,7 @@ func (t *TuiApp) setLayout(layout dto.Layout) {
 
 		// panels holds the two panes that are not the main pane.
 		panels := tview.NewFlex().SetDirection(tview.FlexRow)
-		for _, pane := range []tview.Primitive{t.packetList, t.details, t.packetBytes} {
+		for _, pane := range panes {
 			if pane == main {
 				continue
 			}

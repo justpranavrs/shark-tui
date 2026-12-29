@@ -44,7 +44,12 @@ Flags:
   -D, --list-interfaces     show the list of all interfaces
   -r, --read-file           read packets from a capture file
   -Y, --display-filter      packet displaY filter as in wireshark display filter syntax
+  -c, --config-file         read configuration from a TOML file
+  --print-default-config    print the default configuration and exit
+  --print-config            print the configuration and exit
 ```
+
+See [CONFIG.md](CONFIG.md) for the configuration file location and default configuration.
 
 ## Keybinds
 

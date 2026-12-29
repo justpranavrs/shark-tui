@@ -2,6 +2,7 @@ package ui
 
 import (
 	"github.com/gdamore/tcell/v2"
+	"github.com/justpranavrs/tfin/internal/dto"
 	"github.com/justpranavrs/tfin/pkg/sharkd"
 	"github.com/rivo/tview"
 )
@@ -15,6 +16,11 @@ type PacketDetails struct {
 
 	// lastFieldName represents the previous field name before focus was lost.
 	lastFieldName string
+}
+
+// Name returns the UI name of the packet details.
+func (pd *PacketDetails) Name() dto.UIName {
+	return dto.UINamePacketDetails
 }
 
 // CreatePacketDetails returns a new packet details pane.

@@ -31,6 +31,14 @@ func main() {
 	case options.ShowVersion:
 		cli.PrintVersion(os.Stdout)
 		return
+	case options.PrintDefaultConfig:
+		cli.PrintDefaultConfig(os.Stdout)
+		return
+	case options.PrintConfig:
+		if err := cli.PrintConfig(os.Stdout, options.ConfigFile); err != nil {
+			exit(err)
+		}
+		return
 	case options.ListInterfaces:
 		output, err := dumpcap.ListInterfaces(ctx)
 		if err != nil {
@@ -40,7 +48,7 @@ func main() {
 		return
 	}
 
-	tuiApp, err := app.NewTuiApplication(ctx, options.ReadFile, options.DisplayFilter)
+	tuiApp, err := app.NewTuiApplication(ctx, options.ReadFile, options.DisplayFilter, options.ConfigFile)
 	if err != nil {
 		exit(err)
 	}

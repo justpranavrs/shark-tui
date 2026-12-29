@@ -17,6 +17,11 @@ type PacketList struct {
 	onSelectChange func(index int)
 }
 
+// Name returns the UI name of the packet list.
+func (pl *PacketList) Name() dto.UIName {
+	return dto.UINamePacketList
+}
+
 // PacketListContent implements tview.TableContent for the packet list table.
 type PacketListContent struct {
 	tview.TableContentReadOnly

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"github.com/gdamore/tcell/v2"
+	"github.com/justpranavrs/tfin/internal/dto"
 	"github.com/rivo/tview"
 )
 
@@ -11,6 +12,11 @@ type FilterInput struct {
 	*tview.InputField
 
 	displayFilter string
+}
+
+// Name returns the UI name of the filter input.
+func (fi *FilterInput) Name() dto.UIName {
+	return dto.UINameFilter
 }
 
 // CreateFilterInput returns a new filter box for packet display filters.

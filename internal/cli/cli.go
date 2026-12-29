@@ -22,6 +22,15 @@ type Options struct {
 	// DisplayFilter is the preferred filter for the packets in
 	// wireshark display filter syntax provided with -Y/--display-filter.
 	DisplayFilter string
+	// ConfigFile is the path to the TOML configuration file provided with
+	// -c/--config-file.
+	ConfigFile string
+	// PrintDefaultConfig prints the default TOML configuration when
+	// --print-default-config is provided.
+	PrintDefaultConfig bool
+	// PrintConfig prints the configuration file when --print-config is
+	// provided, or the default configuration if the file does not exist.
+	PrintConfig bool
 }
 
 // flagDef describes one logical CLI flag and all its aliases. Keeping the
@@ -61,6 +70,21 @@ func flagDefinitions(options *Options) []flagDef {
 			names:        []string{"Y", "display-filter"},
 			description:  "packet displaY filter as in wireshark display filter syntax",
 			stringTarget: &options.DisplayFilter,
+		},
+		{
+			names:        []string{"c", "config-file"},
+			description:  "read configuration from a TOML file",
+			stringTarget: &options.ConfigFile,
+		},
+		{
+			names:       []string{"print-default-config"},
+			description: "print the default configuration and exit",
+			boolTarget:  &options.PrintDefaultConfig,
+		},
+		{
+			names:       []string{"print-config"},
+			description: "print the configuration and exit",
+			boolTarget:  &options.PrintConfig,
 		},
 	}
 }

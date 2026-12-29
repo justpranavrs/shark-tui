@@ -5,12 +5,18 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/justpranavrs/tfin/internal/dto"
 	"github.com/rivo/tview"
 )
 
 // PacketBytes is the widget for the packet bytes pane.
 type PacketBytes struct {
 	*tview.TextView
+}
+
+// Name returns the UI name of the packet bytes.
+func (pb *PacketBytes) Name() dto.UIName {
+	return dto.UINamePacketBytes
 }
 
 // CreatePacketBytes returns a new packet bytes pane.
