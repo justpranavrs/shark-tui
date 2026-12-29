@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This is a guidance to AI agents on this project `shark-tui`.
+This is a guidance to AI agents on this project `tfin`.
 
 ## About this Project
 

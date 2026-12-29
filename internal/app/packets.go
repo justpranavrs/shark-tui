@@ -76,11 +76,6 @@ func (t *TuiApp) loadPackets(index int, resetOffset bool) {
 	if index != -1 && t.isLoading {
 		return
 	}
-	t.isLoading = true
-
-	// Capture the current filter generation; responses from an older load are
-	// dropped on the UI goroutine when they arrive.
-	currFilterCount := t.filterCount
 
 	// Retrieve the columns
 	columns, err := t.columns.frameRequestColumns()
@@ -88,6 +83,11 @@ func (t *TuiApp) loadPackets(index int, resetOffset bool) {
 		t.showErrorModal(err)
 		return
 	}
+	t.isLoading = true
+
+	// Capture the current filter generation; responses from an older load are
+	// dropped on the UI goroutine when they arrive.
+	currFilterCount := t.filterCount
 
 	backend.ReadPacketsAsync(t.ctx, t.client, t.filter.DisplayFilter(), skip, limit, columns, func(packets []dto.Packet, err error) {
 		if err != nil {

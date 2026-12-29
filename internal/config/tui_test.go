@@ -218,6 +218,16 @@ func TestLoadTuiApplicationConfigErrors(t *testing.T) {
 	if _, err := LoadTuiApplicationConfig(filename); err == nil {
 		t.Fatal("LoadTuiApplicationConfig() error = nil, want error for keep_rows <= prefetch_rows")
 	}
+
+	filename = filepath.Join(t.TempDir(), "invalid-rows-extended.toml")
+	writeConfigFile(t, filename, `
+		[ui.packet_list]
+		keep_rows = 50
+		window_rows = 45
+	`)
+	if _, err := LoadTuiApplicationConfig(filename); err == nil {
+		t.Fatal("LoadTuiApplicationConfig() error = nil, want error for window_rows <= keep_rows")
+	}
 }
 
 // writeConfigFile creates parent directories and writes content to filename.

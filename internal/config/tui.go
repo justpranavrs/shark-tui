@@ -72,6 +72,14 @@ func LoadTuiApplicationConfig(filename string) (TuiAppConfig, error) {
 		)
 	}
 
+	if cfg.UI.PacketList.WindowRows <= cfg.UI.PacketList.KeepRows {
+		return TuiAppConfig{}, fmt.Errorf(
+			"invalid config: window_rows (%d) must be greater than keep_rows (%d)",
+			cfg.UI.PacketList.WindowRows,
+			cfg.UI.PacketList.KeepRows,
+		)
+	}
+
 	return cfg, nil
 }
 

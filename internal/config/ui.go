@@ -45,6 +45,7 @@ type PacketListConfig struct {
 	// PrefetchRows is the number of rows from the start or end of the
 	// loaded window at which loading a new window begins.
 	PrefetchRows int `toml:"prefetch_rows"`
+	// WindowRows must be greater than KeepRows.
 	// KeepRows is the number of rows kept behind the selection when
 	// loading a new window above or below.
 	KeepRows int `toml:"keep_rows"`
