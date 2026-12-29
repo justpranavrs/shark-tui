@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/justpranavrs/tfin/internal/ui"
 	"github.com/justpranavrs/tfin/pkg/sharkd"
 	"github.com/rivo/tview"
 )
@@ -49,12 +50,12 @@ func TestShowFollowerModalAppliesSelectedFollower(t *testing.T) {
 
 	tuiApp.showFollowerModal(0)
 
-	grid, ok := tuiApp.root.GetPage(listModalPage).(*tview.Grid)
+	modal, ok := tuiApp.root.GetPage(listModalPage).(*ui.ListModal)
 	if !ok {
-		t.Fatalf("list modal page = %T, want *tview.Grid", tuiApp.root.GetPage(listModalPage))
+		t.Fatalf("list modal page = %T, want *ui.ListModal", tuiApp.root.GetPage(listModalPage))
 	}
 	var list *tview.List
-	grid.Focus(func(p tview.Primitive) {
+	modal.Focus(func(p tview.Primitive) {
 		list, _ = p.(*tview.List)
 	})
 	if list == nil {

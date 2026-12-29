@@ -48,6 +48,8 @@ type TuiApp struct {
 	layout dto.Layout
 	// previousPane represents previously focused pane before going to input.
 	previousPane tview.Primitive
+	// commandPreviousFocus is the focus to restore when the command modal closes.
+	commandPreviousFocus tview.Primitive
 
 	packets []dto.Packet
 	// offset is the number of matching frames before the loaded window.

@@ -1,6 +1,12 @@
 package app
 
-import "github.com/gdamore/tcell/v2"
+import (
+	"fmt"
+	"strings"
+
+	"github.com/gdamore/tcell/v2"
+	"github.com/justpranavrs/tfin/internal/ui"
+)
 
 // handleFilterInputCapture handles keys pressed while the filter is focused.
 func (t *TuiApp) handleFilterInputCapture(event *tcell.EventKey) *tcell.EventKey {
@@ -27,8 +33,83 @@ func (t *TuiApp) handleFilterInputCapture(event *tcell.EventKey) *tcell.EventKey
 	return nil
 }
 
-// handlePacketListInputCapture handles keys pressed while the packet list pane
-// is focused.
+// handleCommandModalInputCapture handles keys pressed while the command modal is focused.
+// Pressing Enter closes the modal and executes the entered command; pressing
+// Backspace on empty text closes the modal like Escape.
+func (t *TuiApp) handleCommandModalInputCapture(event *tcell.EventKey) *tcell.EventKey {
+	if t.root == nil {
+		return event
+	}
+
+	modal, ok := t.root.GetPage(commandModalPage).(*ui.CommandModal)
+	if !ok {
+		return event
+	}
+
+	switch event.Key() {
+	case tcell.KeyEnter:
+		command := modal.Input().GetText()
+		t.closeCommandModal()
+
+		commands := []struct {
+			name string
+			run  func()
+		}{
+			{name: "quit", run: t.Stop},
+			{name: "fullscreen", run: t.toggleFullscreen},
+			{name: "keybinds", run: t.showKeybindsModal},
+		}
+
+		// Prefer an exact match so aliases that share a prefix remain reachable.
+		var action func()
+		for _, cmd := range commands {
+			if cmd.name == command {
+				action = cmd.run
+				break
+			}
+		}
+
+		if action == nil && command == "" {
+			t.showErrorModal(fmt.Errorf("unknown command: %s", command))
+			return nil
+		}
+
+		if action == nil {
+			var matches []string
+			for _, cmd := range commands {
+				if strings.HasPrefix(cmd.name, command) {
+					matches = append(matches, cmd.name)
+					if len(matches) == 1 {
+						action = cmd.run
+					} else {
+						action = nil
+					}
+				}
+			}
+
+			switch {
+			case len(matches) == 0:
+				t.showErrorModal(fmt.Errorf("unknown command: %s", command))
+				return nil
+			case len(matches) > 1:
+				t.showErrorModal(fmt.Errorf("ambiguous command %q: matches %s", command, strings.Join(matches, ", ")))
+				return nil
+			}
+		}
+
+		action()
+		return nil
+	case tcell.KeyBackspace, tcell.KeyBackspace2:
+		if modal.Input().GetText() == "" {
+			t.closeCommandModal()
+			return nil
+		}
+	}
+
+	return event
+}
+
+// handlePacketListInputCapture handles keys pressed while the packet list pane is focused.
 func (t *TuiApp) handlePacketListInputCapture(event *tcell.EventKey) *tcell.EventKey {
 	switch event.Key() {
 	case tcell.KeyEnter:
@@ -121,6 +202,9 @@ func (t *TuiApp) hasModalPage() bool {
 	if t.root.HasPage(listModalPage) {
 		return true
 	}
+	if t.root.HasPage(commandModalPage) {
+		return true
+	}
 	return t.root.HasPage(keybindsPage)
 }
 
@@ -171,6 +255,9 @@ func (t *TuiApp) handleInputCapture(event *tcell.EventKey) *tcell.EventKey {
 	case '?':
 		// ? opens the keybinds popup.
 		t.showKeybindsModal()
+	case ':':
+		// : opens the command input modal.
+		t.showCommandModal()
 	default:
 		return event
 	}
