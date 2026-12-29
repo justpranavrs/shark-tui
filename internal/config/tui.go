@@ -12,7 +12,14 @@ import (
 
 // TuiAppConfig is the root configuration of the TUI application.
 type TuiAppConfig struct {
-	// Settings for the User Interface.
+	// Profile is the current profile of the user. Profiles are used to store multiple different configurations
+	// and help switch between them based on the current scenario.
+	// Configuration declared in the profile will override the configuration set in this file, excluding
+	// profile itself which cannot be overidden from the profile file.
+	// Profiles are set at `~/.config/tfin/profiles/<profile>` in Linux/Unix systems,
+	// `~/Library/Application Support/tfin/profiles/<profile>` for MacOS and `%AppData%/tfin/profiles/<profile>` for Windows.
+	Profile string `toml:"profile"`
+	// UI represents the settings for the User Interface.
 	UI UIConfig `toml:"ui"`
 }
 
@@ -49,8 +56,9 @@ func LoadTuiApplicationConfig(filename string) (TuiAppConfig, error) {
 	cfg := NewTuiApplicationConfig()
 
 	explicit := filename != ""
+	var err error
+
 	if !explicit {
-		var err error
 		filename, err = defaultConfigFile()
 		if err != nil {
 			return TuiAppConfig{}, err
@@ -62,6 +70,22 @@ func LoadTuiApplicationConfig(filename string) (TuiAppConfig, error) {
 			return cfg, nil
 		}
 		return TuiAppConfig{}, err
+	}
+
+	if cfg.Profile != "" {
+		filename, err = profileConfigFile(cfg.Profile)
+		if err != nil {
+			return TuiAppConfig{}, err
+		}
+		if err := decodeConfigFile(filename, &cfg); err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				return TuiAppConfig{}, fmt.Errorf(
+					"invalid profile: could not find config file for profile (%s)",
+					cfg.Profile,
+				)
+			}
+			return TuiAppConfig{}, err
+		}
 	}
 
 	if cfg.UI.PacketList.KeepRows <= cfg.UI.PacketList.PrefetchRows {
@@ -112,6 +136,15 @@ func defaultConfigFile() (string, error) {
 		return "", fmt.Errorf("get user config dir: %w", err)
 	}
 	return filepath.Join(configDir, "tfin", "config.toml"), nil
+}
+
+// profileConfigFile returns the profile configuration file path.
+func profileConfigFile(profile string) (string, error) {
+	configDir, err := os.UserConfigDir()
+	if err != nil {
+		return "", fmt.Errorf("get user config dir: %w", err)
+	}
+	return filepath.Join(configDir, "tfin", "profiles", profile, "config.toml"), nil
 }
 
 // decodeConfigFile reads and decodes filename into cfg.

@@ -25,6 +25,14 @@ Use `tfin --print-default-config` to print the built-in default configuration wi
 The complete default `config.toml` with explanations:
 
 ```toml
+# Current profile of the user. Profiles are used to store multiple different configurations
+# and help switch between them based on the current scenario.
+# Configuration declared in the profile will override the configuration set in this file, excluding
+# profile itself which cannot be overidden from the profile file.
+# Profiles are set at "~/.config/tfin/profiles/<profile>" in Linux/Unix systems,
+# "~/Library/Application Support/tfin/profiles/<profile>" for MacOS and "%AppData%/tfin/profiles/<profile>" for Windows.
+# profile = "tcp"
+
 [ui.layout]
 # Pane arrangement at startup.
 # Options: "stacked", "columns", "main_top", "main_bottom", "main_left", "main_right"
