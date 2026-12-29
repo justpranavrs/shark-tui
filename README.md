@@ -57,16 +57,16 @@ See [CONFIG.md](CONFIG.md) for the configuration file location and default confi
 
 When the filter input is not focused:
 
-- `q` — quit the application
-- `/` — focus the filter input
-- `1` — focus the packet list
-- `2` — focus the packet details pane
-- `3` — focus the packet bytes pane
-- `Tab` — move focus to the next pane
-- `Shift+Tab` — move focus to the previous pane
-- `z` — toggle fullscreen for the focused pane
-- `L` — switch to the next layout
-- `?` — open the keybinds popup
+- `q` - quit the application
+- `/` - focus the filter input
+- `1` - focus the packet list
+- `2` - focus the packet details pane
+- `3` - focus the packet bytes pane
+- `Tab` - move focus to the next pane
+- `Shift+Tab` - move focus to the previous pane
+- `z` - toggle fullscreen for the focused pane
+- `L` - switch to the next layout
+- `?` - open the keybinds popup
 
 > `Tab` and `Shift+Tab` cycle through the packet panes only. Use `/` to reach the filter input.
 
@@ -74,23 +74,35 @@ When the filter input is not focused:
 
 While the filter input is focused:
 
-- `Enter` — apply the display filter and return to the previous pane
-- `Tab`, `Shift+Tab` — return to the previous pane without applying the filter
+- `Enter` - apply the display filter and return to the previous pane
+- `Tab`, `Shift+Tab` - return to the previous pane without applying the filter
 
 ### Packet List
 
 When the packet list pane is focused:
 
-- `Enter` — focus the packet details pane
-- `S` — open the follower stream picker for the selected packet and apply the chosen stream filter
+- `Enter` - focus the packet details pane
+- `S` - open the follower stream picker for the selected packet and apply the chosen stream filter
 
 ### Packet Details
 
 When the packet details pane is focused:
 
-- `F` — apply the selected detail field as the display filter and reload packets
-- `P` — open the prepare filter menu for the selected detail field and put the resulting filter in the filter input without applying it
-- `C` — toggle the selected detail field as a custom column and reload the packet list
+- `F` - apply the selected detail field as the display filter and reload packets
+- `P` - open the prepare filter menu for the selected detail field and put the resulting filter in the filter input without applying it
+- `C` - toggle the selected detail field as a custom column and reload the packet list
+
+## Commands
+
+`tfin` supports Vim-like commands. Press `:`, type a command, and press `Enter` to run it.
+Press `Esc`, or `Backspace` when the input is empty, to cancel.
+
+- `quit` - quit the application
+- `fullscreen` - toggle fullscreen for the focused pane
+- `keybinds` - open the keybinds popup
+
+Commands use prefix matching, so you don't need to type the full name.
+Any unambiguous prefix works: `:q`, `:qu`, and `:quit` all run `quit`, while `:f` runs `fullscreen` and `:k` runs `keybinds`.
 
 ## License
 
