@@ -29,6 +29,17 @@ func prepareFilterOptions() []prepareFilterOption {
 	}
 }
 
+// ApplyDisplayFilter applies the display filter and then loads the packets.
+// It then adds to the filterHistory.
+func (t *TuiApp) ApplyDisplayFilter(displayFilter string) error {
+	t.filter.SetDisplayFilter(displayFilter)
+	t.RefreshWindow()
+	if t.filterHistory != nil {
+		return t.filterHistory.Append(displayFilter)
+	}
+	return nil
+}
+
 // showPrepareFilterModal displays a menu for preparing a filter based on the
 // selected detail filter. Choosing an option updates the filter text without
 // applying it.

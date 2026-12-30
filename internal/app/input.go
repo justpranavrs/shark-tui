@@ -12,10 +12,11 @@ import (
 func (t *TuiApp) handleFilterInputCapture(event *tcell.EventKey) *tcell.EventKey {
 	switch event.Key() {
 	case tcell.KeyEnter:
-		t.filter.SetDisplayFilter(t.filter.GetText())
 		t.resetFilterBackground()
-		t.RefreshWindow()
 		t.SetFocus(t.previousPane)
+		if err := t.ApplyDisplayFilter(t.filter.GetText()); err != nil {
+			t.showErrorModal(err)
+		}
 	case tcell.KeyTab, tcell.KeyBacktab:
 		if t.filterCompletion.hasEntries() {
 			return event
@@ -66,6 +67,10 @@ func (t *TuiApp) handleCommandModalInputCapture(event *tcell.EventKey) *tcell.Ev
 			{name: "fullscreen", run: func([]string) { t.toggleFullscreen() }},
 			{name: "keybinds", run: func([]string) { t.showKeybindsModal() }},
 			{name: "profiles", run: func(args []string) {
+				if len(args) == 0 {
+					t.ListProfiles()
+					return
+				}
 				if len(args) != 1 {
 					t.showErrorModal(fmt.Errorf("usage: profiles <profile>"))
 					return
@@ -173,8 +178,10 @@ func (t *TuiApp) applyDetailFilter() {
 	if filter == "" {
 		return
 	}
-	t.filter.SetDisplayFilter(filter)
-	t.RefreshWindow()
+
+	if err := t.ApplyDisplayFilter(filter); err != nil {
+		t.showErrorModal(err)
+	}
 	t.SetFocus(t.packetList)
 }
 
@@ -268,7 +275,7 @@ func (t *TuiApp) handleInputCapture(event *tcell.EventKey) *tcell.EventKey {
 		// ? opens the keybinds popup.
 		t.showKeybindsModal()
 	case 'P':
-		// P is reserved for profile switching.
+		t.ListProfiles()
 	case ':':
 		// : opens the command input modal.
 		t.showCommandModal()

@@ -66,6 +66,7 @@ When the filter input is not focused:
 - `Shift+Tab` - move focus to the previous pane
 - `z` - toggle fullscreen for the focused pane
 - `L` - switch to the next layout
+- `P` - switch between recent profiles
 - `?` - open the keybinds popup
 
 > `Tab` and `Shift+Tab` cycle through the packet panes only. Use `/` to reach the filter input.
@@ -100,6 +101,7 @@ Press `Esc`, or `Backspace` when the input is empty, to cancel.
 - `quit` - quit the application
 - `fullscreen` - toggle fullscreen for the focused pane
 - `keybinds` - open the keybinds popup
+- `profiles` - switch between recent profiles
 - `profiles <profile>` - switch to the named profile
 
 Commands use prefix matching, so you don't need to type the full name.

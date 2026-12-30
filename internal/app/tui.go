@@ -6,6 +6,7 @@ import (
 
 	"github.com/justpranavrs/tfin/internal/config"
 	"github.com/justpranavrs/tfin/internal/dto"
+	"github.com/justpranavrs/tfin/internal/history"
 	"github.com/justpranavrs/tfin/internal/ui"
 	"github.com/justpranavrs/tfin/pkg/sharkd"
 	"github.com/rivo/tview"
@@ -22,6 +23,10 @@ type TuiApp struct {
 	config config.TuiAppConfig
 	// configFile is the base configuration file path passed on the command line.
 	configFile string
+	// filterHistory stores the recent filters used.
+	filterHistory *history.History
+	// profileHistory stores the recent profiles used.
+	profileHistory *history.History
 
 	// terminal ui widgets of the application
 
@@ -95,13 +100,34 @@ func NewTuiApplication(ctx context.Context, filename, displayFilter, configFile 
 		return nil, fmt.Errorf("get info: %w", err)
 	}
 
+	filterHistory, err := history.NewHistory(history.Filters)
+	if err != nil {
+		_ = client.Close()
+		return nil, err
+	}
+
+	profileHistory, err := history.NewHistory(history.Profiles)
+	if err != nil {
+		_ = client.Close()
+		_ = filterHistory.Close()
+		return nil, err
+	}
+	if err := profileHistory.Append("default"); err != nil {
+		_ = client.Close()
+		_ = filterHistory.Close()
+		_ = profileHistory.Close()
+		return nil, err
+	}
+
 	tuiApp := &TuiApp{
-		Application: tview.NewApplication().EnableMouse(true),
-		ctx:         ctx,
-		config:      appConfig,
-		configFile:  configFile,
-		client:      client,
-		columns:     newAppColumns(status.Result.ColumnInfo, info.Result.Columns, appConfig.UI.PacketList.Columns),
+		Application:    tview.NewApplication().EnableMouse(true),
+		ctx:            ctx,
+		config:         appConfig,
+		configFile:     configFile,
+		filterHistory:  filterHistory,
+		profileHistory: profileHistory,
+		columns:        newAppColumns(status.Result.ColumnInfo, info.Result.Columns, appConfig.UI.PacketList.Columns),
+		client:         client,
 	}
 
 	// Create all UI components.
@@ -116,8 +142,15 @@ func NewTuiApplication(ctx context.Context, filename, displayFilter, configFile 
 
 	// Applying a filter starts a fresh load from the first matching frame.
 	tuiApp.filter = ui.CreateFilterInput(tuiApp.handleFilterInputCapture)
+
 	// Set the initial filter text provided by the CLI option.
-	tuiApp.filter.SetDisplayFilter(displayFilter)
+	if err := tuiApp.ApplyDisplayFilter(displayFilter); err != nil {
+		_ = client.Close()
+		_ = filterHistory.Close()
+		_ = profileHistory.Close()
+		return nil, err
+	}
+
 	tuiApp.filter.SetChangedFunc(tuiApp.onFilterChanged)
 	tuiApp.filter.SetAutocompleteFunc(tuiApp.onFilterAutocomplete)
 	tuiApp.filter.SetAutocompletedFunc(tuiApp.onFilterAutocompleted)
@@ -135,11 +168,7 @@ func NewTuiApplication(ctx context.Context, filename, displayFilter, configFile 
 // Run wires the root layout and global input capture, then runs the event
 // loop.
 func (t *TuiApp) Run() error {
-	defer func() {
-		t.filterCheck.stop()
-		t.filterCompletion.stop()
-		_ = t.client.Close()
-	}()
+	defer t.Close()
 
 	// Build the main flex of the page.
 	t.flex = t.flex.SetDirection(tview.FlexRow).
@@ -161,6 +190,25 @@ func (t *TuiApp) Run() error {
 
 	// Run the application.
 	return t.Application.Run()
+}
+
+// Close safely closes the application. It safely closes filter, profile history
+// and sharkd client.
+func (t *TuiApp) Close() {
+	t.filterCheck.stop()
+	t.filterCompletion.stop()
+
+	if t.filterHistory != nil {
+		_ = t.filterHistory.Close()
+	}
+
+	if t.profileHistory != nil {
+		_ = t.profileHistory.Close()
+	}
+
+	if t.client != nil {
+		_ = t.client.Close()
+	}
 }
 
 // SetFocus gives the focus to a new primitive.

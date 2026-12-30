@@ -130,8 +130,8 @@ func (t *TuiApp) globalKeybinds() []keybind {
 		},
 		{
 			key:         "P",
-			description: "switch profile",
-			action:      func() {},
+			description: "switch between recent profiles",
+			action:      t.ListProfiles,
 		},
 	}
 }

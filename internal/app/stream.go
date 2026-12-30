@@ -19,8 +19,9 @@ func (t *TuiApp) showFollowerModal(index int) {
 	}
 
 	onSelect := func(selected int) {
-		t.filter.SetDisplayFilter(followers[selected].Filter)
-		t.RefreshWindow()
+		if err := t.ApplyDisplayFilter(followers[selected].Filter); err != nil {
+			t.showErrorModal(err)
+		}
 	}
 
 	t.showListModal("Followers", options, onSelect)
