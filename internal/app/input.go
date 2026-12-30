@@ -48,42 +48,48 @@ func (t *TuiApp) handleCommandModalInputCapture(event *tcell.EventKey) *tcell.Ev
 
 	switch event.Key() {
 	case tcell.KeyEnter:
-		command := modal.Input().GetText()
+		text := modal.Input().GetText()
 		t.closeCommandModal()
+
+		args := strings.Fields(text)
+		if len(args) == 0 {
+			t.showErrorModal(fmt.Errorf("invalid command: %s", text))
+			return nil
+		}
+		command, commandArgs := args[0], args[1:]
 
 		commands := []struct {
 			name string
-			run  func()
+			run  func(args []string)
 		}{
-			{name: "quit", run: t.Stop},
-			{name: "fullscreen", run: t.toggleFullscreen},
-			{name: "keybinds", run: t.showKeybindsModal},
+			{name: "quit", run: func([]string) { t.Stop() }},
+			{name: "fullscreen", run: func([]string) { t.toggleFullscreen() }},
+			{name: "keybinds", run: func([]string) { t.showKeybindsModal() }},
+			{name: "profiles", run: func(args []string) {
+				if len(args) != 1 {
+					t.showErrorModal(fmt.Errorf("usage: profiles <profile>"))
+					return
+				}
+				if err := t.SwitchProfile(args[0]); err != nil {
+					t.showErrorModal(err)
+				}
+			}},
 		}
 
 		// Prefer an exact match so aliases that share a prefix remain reachable.
-		var action func()
-		for _, cmd := range commands {
+		selected := -1
+		for i, cmd := range commands {
 			if cmd.name == command {
-				action = cmd.run
+				selected = i
 				break
 			}
 		}
 
-		if action == nil && command == "" {
-			t.showErrorModal(fmt.Errorf("unknown command: %s", command))
-			return nil
-		}
-
-		if action == nil {
-			var matches []string
-			for _, cmd := range commands {
+		if selected == -1 {
+			var matches []int
+			for i, cmd := range commands {
 				if strings.HasPrefix(cmd.name, command) {
-					matches = append(matches, cmd.name)
-					if len(matches) == 1 {
-						action = cmd.run
-					} else {
-						action = nil
-					}
+					matches = append(matches, i)
 				}
 			}
 
@@ -92,12 +98,18 @@ func (t *TuiApp) handleCommandModalInputCapture(event *tcell.EventKey) *tcell.Ev
 				t.showErrorModal(fmt.Errorf("unknown command: %s", command))
 				return nil
 			case len(matches) > 1:
-				t.showErrorModal(fmt.Errorf("ambiguous command %q: matches %s", command, strings.Join(matches, ", ")))
+				names := make([]string, len(matches))
+				for i, index := range matches {
+					names[i] = commands[index].name
+				}
+				t.showErrorModal(fmt.Errorf("ambiguous command %q: matches %s", command, strings.Join(names, ", ")))
 				return nil
+			default:
+				selected = matches[0]
 			}
 		}
 
-		action()
+		commands[selected].run(commandArgs)
 		return nil
 	case tcell.KeyBackspace, tcell.KeyBackspace2:
 		if modal.Input().GetText() == "" {
@@ -143,7 +155,7 @@ func (t *TuiApp) handleDetailsInputCapture(event *tcell.EventKey) *tcell.EventKe
 	switch event.Rune() {
 	case 'F':
 		t.applyDetailFilter()
-	case 'P':
+	case 'f':
 		t.prepareDetailFilter()
 	case 'C':
 		t.toggleDetailColumn()
@@ -255,6 +267,8 @@ func (t *TuiApp) handleInputCapture(event *tcell.EventKey) *tcell.EventKey {
 	case '?':
 		// ? opens the keybinds popup.
 		t.showKeybindsModal()
+	case 'P':
+		// P is reserved for profile switching.
 	case ':':
 		// : opens the command input modal.
 		t.showCommandModal()

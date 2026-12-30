@@ -42,9 +42,8 @@ func TestHandlePacketListInputCapture(t *testing.T) {
 	}
 }
 
-// TestHandleDetailsInputCaptureAddsColumn checks that C adds the selected
-// detail field as a custom packet list column.
-func TestHandleDetailsInputCaptureAddsColumn(t *testing.T) {
+// TestHandleDetailsInputCapture checks the details pane shortcuts.
+func TestHandleDetailsInputCapture(t *testing.T) {
 	t.Parallel()
 
 	tuiApp := newTestTuiApp(t)
@@ -52,8 +51,10 @@ func TestHandleDetailsInputCaptureAddsColumn(t *testing.T) {
 	tuiApp.details.Populate([]sharkd.FrameTreeNode{{
 		Label:     "Source Port: 80",
 		FieldName: "tcp.srcport",
+		Filter:    "tcp.srcport == 80",
 	}})
 
+	// C adds the selected detail field as a custom packet list column.
 	addColumn := tcell.NewEventKey(tcell.KeyRune, 'C', tcell.ModNone)
 	if remaining := tuiApp.handleDetailsInputCapture(addColumn); remaining != nil {
 		t.Fatal("handleDetailsInputCapture(C) = event, want nil")
@@ -70,5 +71,14 @@ func TestHandleDetailsInputCaptureAddsColumn(t *testing.T) {
 	want := sharkd.FrameColumn{Custom: "tcp.srcport:0"}
 	if len(columns) != 1 || columns[0] != want {
 		t.Fatalf("frame columns = %#v, want [%#v]", columns, want)
+	}
+
+	// f opens the prepare filter menu for the selected detail field.
+	prepare := tcell.NewEventKey(tcell.KeyRune, 'f', tcell.ModNone)
+	if remaining := tuiApp.handleDetailsInputCapture(prepare); remaining != nil {
+		t.Fatal("handleDetailsInputCapture(f) = event, want nil")
+	}
+	if !tuiApp.root.HasPage(listModalPage) {
+		t.Fatal("handleDetailsInputCapture(f) did not open the prepare filter modal")
 	}
 }

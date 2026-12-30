@@ -12,6 +12,8 @@ import (
 
 // TuiAppConfig is the root configuration of the TUI application.
 type TuiAppConfig struct {
+	ProfileConfig
+
 	// Profile is the current profile of the user. Profiles are used to store multiple different configurations
 	// and help switch between them based on the current scenario.
 	// Configuration declared in the profile will override the configuration set in this file, excluding
@@ -19,13 +21,12 @@ type TuiAppConfig struct {
 	// Profiles are set at `~/.config/tfin/profiles/<profile>` in Linux/Unix systems,
 	// `~/Library/Application Support/tfin/profiles/<profile>` for MacOS and `%AppData%/tfin/profiles/<profile>` for Windows.
 	Profile string `toml:"profile"`
-	// UI represents the settings for the User Interface.
-	UI UIConfig `toml:"ui"`
 }
 
 // NewTuiApplicationConfig creates a TuiAppConfig with its default values.
 func NewTuiApplicationConfig() TuiAppConfig {
 	return TuiAppConfig{
+		Profile: defaultProfile,
 		UI: UIConfig{
 			Layout: LayoutConfig{
 				Arrangement:             dto.ArrangementStacked,
@@ -51,8 +52,32 @@ func NewTuiApplicationConfig() TuiAppConfig {
 
 // LoadTuiApplicationConfig reads the TOML configuration from filename on top
 // of the default configuration. If filename is empty, the user config
-// directory config file is loaded when present.
+// directory config file is loaded when present. The configured profile, if
+// any, is then decoded on top of the base configuration; the "default" profile
+// uses only the base configuration.
 func LoadTuiApplicationConfig(filename string) (TuiAppConfig, error) {
+	cfg, err := LoadBaseTuiApplicationConfig(filename)
+	if err != nil {
+		return TuiAppConfig{}, err
+	}
+
+	if cfg.Profile != "" {
+		if err := LoadProfileConfig(cfg.Profile, &cfg); err != nil {
+			return TuiAppConfig{}, err
+		}
+	}
+
+	if err := ValidateTuiApplicationConfig(cfg); err != nil {
+		return TuiAppConfig{}, err
+	}
+
+	return cfg, nil
+}
+
+// LoadBaseTuiApplicationConfig reads the TOML configuration from filename on
+// top of the default configuration without applying any profile. If filename
+// is empty, the user config directory config file is loaded when present.
+func LoadBaseTuiApplicationConfig(filename string) (TuiAppConfig, error) {
 	cfg := NewTuiApplicationConfig()
 
 	explicit := filename != ""
@@ -72,24 +97,13 @@ func LoadTuiApplicationConfig(filename string) (TuiAppConfig, error) {
 		return TuiAppConfig{}, err
 	}
 
-	if cfg.Profile != "" {
-		filename, err = profileConfigFile(cfg.Profile)
-		if err != nil {
-			return TuiAppConfig{}, err
-		}
-		if err := decodeConfigFile(filename, &cfg); err != nil {
-			if errors.Is(err, os.ErrNotExist) {
-				return TuiAppConfig{}, fmt.Errorf(
-					"invalid profile: could not find config file for profile (%s)",
-					cfg.Profile,
-				)
-			}
-			return TuiAppConfig{}, err
-		}
-	}
+	return cfg, nil
+}
 
+// ValidateTuiApplicationConfig checks cross-field constraints in cfg.
+func ValidateTuiApplicationConfig(cfg TuiAppConfig) error {
 	if cfg.UI.PacketList.KeepRows <= cfg.UI.PacketList.PrefetchRows {
-		return TuiAppConfig{}, fmt.Errorf(
+		return fmt.Errorf(
 			"invalid config: keep_rows (%d) must be greater than prefetch_rows (%d)",
 			cfg.UI.PacketList.KeepRows,
 			cfg.UI.PacketList.PrefetchRows,
@@ -97,14 +111,14 @@ func LoadTuiApplicationConfig(filename string) (TuiAppConfig, error) {
 	}
 
 	if cfg.UI.PacketList.WindowRows <= cfg.UI.PacketList.KeepRows {
-		return TuiAppConfig{}, fmt.Errorf(
+		return fmt.Errorf(
 			"invalid config: window_rows (%d) must be greater than keep_rows (%d)",
 			cfg.UI.PacketList.WindowRows,
 			cfg.UI.PacketList.KeepRows,
 		)
 	}
 
-	return cfg, nil
+	return nil
 }
 
 // ConfigFileContents returns the contents of filename when provided, or of the
@@ -138,17 +152,8 @@ func defaultConfigFile() (string, error) {
 	return filepath.Join(configDir, "tfin", "config.toml"), nil
 }
 
-// profileConfigFile returns the profile configuration file path.
-func profileConfigFile(profile string) (string, error) {
-	configDir, err := os.UserConfigDir()
-	if err != nil {
-		return "", fmt.Errorf("get user config dir: %w", err)
-	}
-	return filepath.Join(configDir, "tfin", "profiles", profile, "config.toml"), nil
-}
-
 // decodeConfigFile reads and decodes filename into cfg.
-func decodeConfigFile(filename string, cfg *TuiAppConfig) error {
+func decodeConfigFile[T any](filename string, cfg *T) error {
 	data, err := os.ReadFile(filename)
 	if err != nil {
 		return fmt.Errorf("read config file %q: %w", filename, err)

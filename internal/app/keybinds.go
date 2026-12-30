@@ -58,7 +58,7 @@ func (t *TuiApp) currentPaneKeybinds() (string, []keybind) {
 				action:      t.applyDetailFilter,
 			},
 			{
-				key:         "P",
+				key:         "f",
 				description: "prepare a filter from the selected detail",
 				action:      t.prepareDetailFilter,
 			},
@@ -127,6 +127,11 @@ func (t *TuiApp) globalKeybinds() []keybind {
 			key:         "?",
 			description: "show the keybinds popup",
 			action:      t.showKeybindsModal,
+		},
+		{
+			key:         "P",
+			description: "switch profile",
+			action:      func() {},
 		},
 	}
 }

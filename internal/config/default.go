@@ -8,7 +8,7 @@ const DefaultConfigTOML = `
 # profile itself which cannot be overidden from the profile file.
 # Profiles are set at "~/.config/tfin/profiles/<profile>" in Linux/Unix systems, 
 # "~/Library/Application Support/tfin/profiles/<profile>" for MacOS and "%AppData%/tfin/profiles/<profile>" for Windows.
-# profile = "tcp"
+profile = "default"
 
 [ui.layout]
 # Pane arrangement at startup.

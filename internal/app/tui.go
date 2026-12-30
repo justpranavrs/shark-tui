@@ -20,6 +20,8 @@ type TuiApp struct {
 
 	// configuration for the tui application
 	config config.TuiAppConfig
+	// configFile is the base configuration file path passed on the command line.
+	configFile string
 
 	// terminal ui widgets of the application
 
@@ -97,6 +99,7 @@ func NewTuiApplication(ctx context.Context, filename, displayFilter, configFile 
 		Application: tview.NewApplication().EnableMouse(true),
 		ctx:         ctx,
 		config:      appConfig,
+		configFile:  configFile,
 		client:      client,
 		columns:     newAppColumns(status.Result.ColumnInfo, info.Result.Columns, appConfig.UI.PacketList.Columns),
 	}

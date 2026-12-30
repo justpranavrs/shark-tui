@@ -89,7 +89,7 @@ When the packet list pane is focused:
 When the packet details pane is focused:
 
 - `F` - apply the selected detail field as the display filter and reload packets
-- `P` - open the prepare filter menu for the selected detail field and put the resulting filter in the filter input without applying it
+- `f` - open the prepare filter menu for the selected detail field and put the resulting filter in the filter input without applying it
 - `C` - toggle the selected detail field as a custom column and reload the packet list
 
 ## Commands
@@ -100,9 +100,10 @@ Press `Esc`, or `Backspace` when the input is empty, to cancel.
 - `quit` - quit the application
 - `fullscreen` - toggle fullscreen for the focused pane
 - `keybinds` - open the keybinds popup
+- `profiles <profile>` - switch to the named profile
 
 Commands use prefix matching, so you don't need to type the full name.
-Any unambiguous prefix works: `:q`, `:qu`, and `:quit` all run `quit`, while `:f` runs `fullscreen` and `:k` runs `keybinds`.
+Any unambiguous prefix works: `:q`, `:qu`, and `:quit` all run `quit`, while `:f` runs `fullscreen`, `:k` runs `keybinds`, and `:p <profile>` runs `profiles <profile>`.
 
 ## License
 

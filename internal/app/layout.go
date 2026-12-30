@@ -42,6 +42,16 @@ func (t *TuiApp) switchLayout() {
 	t.setLayout(newLayout)
 }
 
+// reloadLayout rebuilds the panes from the current configuration's layout.
+func (t *TuiApp) reloadLayout() {
+	t.layout = dto.Layout{
+		Arrangement: t.config.UI.Layout.Arrangement,
+		Main:        t.paneFromName(t.config.UI.Layout.Main),
+		Fullscreen:  t.layout.Fullscreen,
+	}
+	t.setLayout(t.layout)
+}
+
 // paneFromName returns the packet pane matching name, defaulting to the packet
 // list for unknown names.
 func (t *TuiApp) paneFromName(name dto.UIName) tview.Primitive {

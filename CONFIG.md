@@ -18,6 +18,24 @@ An explicitly provided file takes precedence over the default location and must 
 
 Use `tfin --print-config` to print the active config file, or the default configuration when no file is present.
 
+## Profiles
+
+Profiles let you keep multiple configurations and switch between them. Select the startup profile with `profile` in the base `config.toml`, or switch at runtime with:
+
+```vim
+:profiles <profile>
+```
+
+Profile files are loaded from:
+
+- Linux/Unix: `$XDG_CONFIG_HOME/tfin/profiles/<profile>/config.toml` if `XDG_CONFIG_HOME` is set, otherwise `$HOME/.config/tfin/profiles/<profile>/config.toml`
+- macOS: `~/Library/Application Support/tfin/profiles/<profile>/config.toml`
+- Windows: `%AppData%\tfin\profiles\<profile>\config.toml`
+
+A profile file uses the same configuration options as the base file, except `profile`, which cannot be overridden from a profile. Values in the profile override those in the base config, and omitted values keep their base values.
+
+The `default` profile is reserved. It loads only the base configuration and ignores any `profiles/default/config.toml` file. Use `profile = "default"` or `:profiles default` to return to the base configuration.
+
 ## Default
 
 Use `tfin --print-default-config` to print the built-in default configuration with comments.
@@ -31,7 +49,7 @@ The complete default `config.toml` with explanations:
 # profile itself which cannot be overidden from the profile file.
 # Profiles are set at "~/.config/tfin/profiles/<profile>" in Linux/Unix systems,
 # "~/Library/Application Support/tfin/profiles/<profile>" for MacOS and "%AppData%/tfin/profiles/<profile>" for Windows.
-# profile = "tcp"
+profile = "default"
 
 [ui.layout]
 # Pane arrangement at startup.
