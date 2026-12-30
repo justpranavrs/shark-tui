@@ -80,7 +80,6 @@ func (h *History) Close() error {
 		h.file = nil
 
 		h.deduplicate(nil)
-		slices.Reverse(h.items)
 		_ = writePath(filename, h.items)
 	})
 	return h.closeErr
@@ -119,11 +118,10 @@ func (h *History) deduplicate(values []string) {
 	seen := make(map[string]struct{}, len(h.items))
 	newItems := make([]string, 0, maxEntries)
 
-	if len(values) > maxEntries {
-		values = values[:maxEntries]
-	}
-
-	for _, value := range values {
+	for _, value := range slices.Backward(values) {
+		if len(newItems) >= maxEntries {
+			break
+		}
 		if _, ok := seen[value]; ok {
 			continue
 		}
