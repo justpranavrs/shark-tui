@@ -60,7 +60,6 @@ func NewHistory(file File) (*History, error) {
 		file:  fd,
 		items: []string{},
 	}
-	slices.Reverse(items)
 	hist.deduplicate(items)
 	return hist, nil
 }
@@ -80,6 +79,7 @@ func (h *History) Close() error {
 		h.file = nil
 
 		h.deduplicate(nil)
+		slices.Reverse(h.items)
 		_ = writePath(filename, h.items)
 	})
 	return h.closeErr

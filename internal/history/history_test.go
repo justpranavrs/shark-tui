@@ -49,6 +49,11 @@ func TestHistoryOrder(t *testing.T) {
 	}
 	assertItems(t, history.Items(), wantItems)
 
+	if err := history.Append("x"); err != nil {
+		t.Fatalf("Append() err = %v", err)
+	}
+	wantItems = []string{"x", "a", "c", "b"}
+
 	// A crash happened and the history could not be rewritten.
 	if err := history.file.Close(); err != nil {
 		t.Fatalf("Close() err = %v", err)
@@ -58,11 +63,6 @@ func TestHistoryOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("newTestHistory() err = %v", err)
 	}
-
-	if err := history.Append("x"); err != nil {
-		t.Fatalf("Append() err = %v", err)
-	}
-	wantItems = []string{"x", "a", "c", "b"}
 
 	assertItems(t, history.Items(), wantItems)
 }
